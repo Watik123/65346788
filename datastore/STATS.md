@@ -1,11 +1,12 @@
 # Статистика цін на 2026-11-29
 
-Історія: 52 дні. Пропозицій магазинів сьогодні: **24329**, у наявності: 24132, різних товарів: 15686.
+Історія: 52 дні. Пропозицій магазинів сьогодні: **35509**, у наявності: 35312, різних товарів: 21498.
 
 ## Магазини
 
 | Магазин | Товарів | У наявності | Із закресленою ціною | Середня «знижка» магазину |
 |---|---:|---:|---:|---:|
+| Foxtrot | 11180 | 11180 | 5043 (45%) | −19% |
 | Цитрус | 5800 | 5800 | 2763 (48%) | −18% |
 | MOYO | 5642 | 5642 | 3267 (58%) | −18% |
 | KTC | 3667 | 3470 | 1630 (44%) | −18% |
@@ -19,58 +20,58 @@
 
 | Категорія | Пропозицій | У наявності | Із закресленою ціною | Середня «знижка» магазину |
 |---|---:|---:|---:|---:|
-| Навушники | 2808 | 2803 | 1623 (58%) | −19% |
-| Монітори | 1950 | 1950 | 419 (21%) | −8% |
-| Смартфони | 1550 | 1538 | 913 (59%) | −11% |
-| Смарт-годинники і браслети | 1497 | 1403 | 455 (30%) | −16% |
-| Кондиціонери | 1405 | 1405 | 256 (18%) | −11% |
-| Телевізори | 1102 | 1102 | 791 (72%) | −18% |
-| Бойлери й водонагрівачі | 1072 | 1072 | 182 (17%) | −15% |
-| Фени й стайлери | 946 | 946 | 518 (55%) | −23% |
-| Пилососи | 893 | 893 | 483 (54%) | −23% |
-| Wi-Fi роутери | 849 | 849 | 198 (23%) | −8% |
-| Кавоварки й кавомашини | 652 | 642 | 325 (50%) | −23% |
-| Електрочайники | 637 | 637 | 285 (45%) | −21% |
-| Павербанки | 592 | 537 | 93 (16%) | −19% |
-| Планшети | 587 | 566 | 212 (36%) | −11% |
-| Холодильники | 517 | 517 | 159 (31%) | −7% |
-| Портативна акустика | 483 | 483 | 135 (28%) | −16% |
-| Блендери | 481 | 481 | 207 (43%) | −20% |
-| Роботи-пилососи | 384 | 384 | 325 (85%) | −26% |
-| Витяжки | 361 | 361 | 124 (34%) | −12% |
-| Варильні поверхні | 355 | 355 | 123 (35%) | −9% |
-| Духові шафи | 351 | 351 | 140 (40%) | −9% |
-| Мультипечі й аерогрилі | 350 | 350 | 196 (56%) | −28% |
-| Пральні машини | 326 | 326 | 126 (39%) | −9% |
-| Тостери | 306 | 306 | 147 (48%) | −20% |
-| Мікрохвильові печі | 275 | 275 | 130 (47%) | −12% |
-| Електробритви й тримери | 265 | 265 | 154 (58%) | −23% |
-| Кухонні комбайни | 259 | 259 | 111 (43%) | −20% |
-| Міксери | 255 | 255 | 95 (37%) | −22% |
-| Обігрівачі | 246 | 246 | 84 (34%) | −15% |
-| Праски | 228 | 228 | 147 (64%) | −15% |
-| Відпарювачі й парогенератори | 227 | 227 | 137 (60%) | −19% |
-| Фотоапарати | 214 | 214 | 94 (44%) | −13% |
-| Генератори | 211 | 211 | 23 (11%) | −8% |
+| Навушники | 3663 | 3658 | 1942 (53%) | −20% |
+| Монітори | 2478 | 2478 | 520 (21%) | −8% |
+| Смартфони | 1899 | 1887 | 1174 (62%) | −11% |
+| Смарт-годинники і браслети | 1872 | 1778 | 612 (33%) | −17% |
+| Кондиціонери | 1804 | 1804 | 283 (16%) | −11% |
+| Фени й стайлери | 1524 | 1524 | 681 (45%) | −24% |
+| Телевізори | 1432 | 1432 | 1080 (75%) | −18% |
+| Бойлери й водонагрівачі | 1416 | 1416 | 202 (14%) | −14% |
+| Пилососи | 1352 | 1352 | 646 (48%) | −24% |
+| Витяжки | 1190 | 1190 | 918 (77%) | −18% |
+| Wi-Fi роутери | 1154 | 1154 | 242 (21%) | −8% |
+| Електрочайники | 1058 | 1058 | 397 (38%) | −22% |
+| Павербанки | 975 | 920 | 107 (11%) | −20% |
+| Кавоварки й кавомашини | 906 | 896 | 439 (48%) | −24% |
+| Блендери | 838 | 838 | 337 (40%) | −21% |
+| Холодильники | 800 | 800 | 421 (53%) | −11% |
+| Варильні поверхні | 795 | 795 | 520 (65%) | −15% |
+| Портативна акустика | 769 | 769 | 223 (29%) | −18% |
+| Планшети | 724 | 703 | 282 (39%) | −11% |
+| Мультипечі й аерогрилі | 605 | 605 | 315 (52%) | −29% |
+| Духові шафи | 531 | 531 | 288 (54%) | −13% |
+| Роботи-пилососи | 526 | 526 | 408 (78%) | −27% |
+| Пральні машини | 499 | 499 | 289 (58%) | −12% |
+| Тостери | 492 | 492 | 197 (40%) | −20% |
+| Праски | 463 | 463 | 233 (50%) | −17% |
+| Обігрівачі | 423 | 423 | 119 (28%) | −15% |
+| Електробритви й тримери | 423 | 423 | 217 (51%) | −25% |
+| Кухонні комбайни | 416 | 416 | 172 (41%) | −23% |
+| Міксери | 388 | 388 | 111 (29%) | −21% |
+| Мікрохвильові печі | 370 | 370 | 214 (58%) | −14% |
+| Вентилятори | 366 | 366 | 117 (32%) | −23% |
+| Плити | 342 | 342 | 234 (68%) | −13% |
+| Відпарювачі й парогенератори | 306 | 306 | 169 (55%) | −20% |
+| Генератори | 305 | 305 | 54 (18%) | −12% |
+| Зволожувачі повітря | 280 | 280 | 68 (24%) | −23% |
+| Фотоапарати | 273 | 273 | 132 (48%) | −14% |
+| Зарядні станції | 256 | 256 | 61 (24%) | −11% |
+| Морозильні камери | 216 | 216 | 133 (62%) | −12% |
 | Електричні зубні щітки | 209 | 209 | 132 (63%) | −27% |
-| Зволожувачі повітря | 182 | 182 | 51 (28%) | −23% |
-| Вентилятори | 174 | 174 | 93 (53%) | −23% |
-| Зарядні станції | 169 | 169 | 48 (28%) | −10% |
-| Плити | 153 | 153 | 68 (44%) | −9% |
-| Посудомийні машини | 138 | 138 | 53 (38%) | −9% |
-| Морозильні камери | 113 | 113 | 36 (32%) | −5% |
-| Очищувачі повітря | 113 | 113 | 44 (39%) | −18% |
-| Мультиварки | 107 | 107 | 46 (43%) | −13% |
-| Електрогрилі | 94 | 94 | 54 (57%) | −27% |
-| Соковижималки | 94 | 94 | 33 (35%) | −17% |
-| Саундбари | 68 | 68 | 45 (66%) | −16% |
-| Хлібопічки | 32 | 32 | 13 (41%) | −12% |
-| Сушильні машини | 25 | 25 | 14 (56%) | −9% |
-| Ігрові консолі | 24 | 24 | 5 (21%) | −11% |
+| Електрогрилі | 206 | 206 | 86 (42%) | −27% |
+| Соковижималки | 175 | 175 | 54 (31%) | −18% |
+| Мультиварки | 162 | 162 | 73 (45%) | −13% |
+| Посудомийні машини | 160 | 160 | 74 (46%) | −10% |
+| Очищувачі повітря | 156 | 156 | 54 (35%) | −19% |
+| Саундбари | 155 | 155 | 81 (52%) | −17% |
+| Сушильні машини | 65 | 65 | 50 (77%) | −11% |
+| Хлібопічки | 65 | 65 | 22 (34%) | −12% |
+| Ігрові консолі | 27 | 27 | 5 (19%) | −11% |
 
 ## Знижки, які показує магазин
 
-Закреслена ціна є в **10145** з 24329 пропозицій (42%). Медіанна заявлена знижка: −15%.
+Закреслена ціна є в **15188** з 35509 пропозицій (43%). Медіанна заявлена знижка: −15%.
 
 Найбільші заявлені знижки (перевіримо їх, щойно буде 14 днів історії):
 
@@ -89,7 +90,7 @@
 
 ## Один товар у кількох магазинах
 
-Знайдено в 2+ магазинах: **5035** товарів, у 3+: 2385. Схожих пар, які треба перевірити вручну: 1503.
+Знайдено в 2+ магазинах: **7275** товарів, у 3+: 3727. Схожих пар, які треба перевірити вручну: 1504.
 
 Найсхожіші пари на перевірку (`npm run match:review`):
 
@@ -111,19 +112,19 @@
 | Товар | Дешевше | Дорожче | Різниця |
 |---|---:|---:|---:|
 | Навушники Defender Pulse 428 (Black) 63428 | [129 ₴](https://www.moyo.ua/ua/garnitura_dlya_smartfoniv_defender_pulse_428_black/836058.html) MOYO | [2 599 ₴](https://citrus.ua/naushniki/naushniki-defender-pulse-428-black-727852.html) Цитрус | −95% |
+| Гарнітура DEFENDER FreeMotion B480 White (63481) | [628 ₴](https://www.foxtrot.com.ua/uk/shop/naushniki-defender-63481-freemotion-b480-bluetooth-bilij.html) Foxtrot | [3 603 ₴](https://ktc.ua/goods/garnitura_defender_freemotion_b480_white_63481.html) KTC | −83% |
 | Батарея універсальна Choetech B659 10000mAh Black/Orange (B659-OR) | [889 ₴](https://ktc.ua/goods/batareya_universalna_choetech_b659_10000mah_blackorange_b659_or.html) KTC | [2 849 ₴](https://www.moyo.ua/ua/paverbank_choetech_10000mah_2usb-a_1xusb-c_black-orange/839443.html) MOYO | −69% |
 | Навушники Defender Basic 603 (Black) 63603 | [106 ₴](https://www.moyo.ua/ua/navushnyky_defender_basic_603_black/834865.html) MOYO | [338 ₴](https://citrus.ua/naushniki/naushniki-defender-basic-603-black-727857.html) Цитрус | −69% |
-| Смарт-годинник Canyon Maveric SW-83 GPS Silver (CNS-SW83SS) | [999 ₴](https://ktc.ua/goods/smart_godinnik_canyon_maverick_sw_83_silverblue__cns_sw83ss.html) KTC | [2 999 ₴](https://citrus.ua/smart-chasy/smart-godinnik-canyon-maveric-sw-83-gps-silver-cns-sw83ss-795151.html) Цитрус | −67% |
+| Смарт-годинник Canyon Maveric SW-83 GPS Silver (CNS-SW83SS) | [999 ₴](https://www.foxtrot.com.ua/uk/shop/smart_chasiy_canyon_maveric_sw_83_gps_silver_cns_sw83ss.html) Foxtrot | [2 999 ₴](https://citrus.ua/smart-chasy/smart-godinnik-canyon-maveric-sw-83-gps-silver-cns-sw83ss-795151.html) Цитрус | −67% |
 | Розумний годинник KOSPET MAGIC R10 SILVER | [2 063 ₴](https://www.ttt.ua/ua/shop/product/smart-chasy-kospet-magic-r10-silver) TTT | [5 699 ₴](https://www.moyo.ua/ua/smart-godynnyk_kospet_magic_r10_silver/788183.html) MOYO | −64% |
 | Розумний годинник KOSPET MAGIC P10 SILVER | [2 063 ₴](https://www.ttt.ua/ua/shop/product/smart-chasy-kospet-magic-p10-silver) TTT | [5 699 ₴](https://www.moyo.ua/ua/smart-godynnyk_kospet_magic_p10_silver/788175.html) MOYO | −64% |
-| Смарт-годинник Canyon Chatter SW-58 BT-CALL Silver Red (CNS-SW58RR) | [749 ₴](https://ktc.ua/goods/smart_godinnik_canyon_chatter_sw_58_red__cns_sw58rr.html) KTC | [1 999 ₴](https://citrus.ua/smart-chasy/smart-godinnik-canyon-chatter-sw-58-bt-call-silver-red-cns-sw58rr-795135.html) Цитрус | −63% |
+| Смарт-годинник Canyon Chatter SW-58 BT-CALL Silver Red (CNS-SW58RR) | [749 ₴](https://www.foxtrot.com.ua/uk/shop/smart-chasiy-canyon-chatter-sw-58-bt-call-silver-red-cns-sw58rr.html) Foxtrot | [1 999 ₴](https://citrus.ua/smart-chasy/smart-godinnik-canyon-chatter-sw-58-bt-call-silver-red-cns-sw58rr-795135.html) Цитрус | −63% |
 | Робот-пилосос Electrolux PI92-4ANM | [10 954 ₴](https://www.ttt.ua/ua/shop/product/robot-pylesos-electrolux-pi92-4anm) TTT | [28 199 ₴](https://citrus.ua/roboty-uborshhiki/robot-pilosos-electrolux-pi92-4anm-782154.html) Цитрус | −61% |
-| Смарт-годинник Canyon Badian SW-68 White (CNS-SW68SS) | [699 ₴](https://ktc.ua/goods/smart_godinnik_canyon_sw_68_badian_white__cns_sw68ss.html) KTC | [1 799 ₴](https://citrus.ua/smart-chasy/smart-godinnik-canyon-badian-sw-68-white-cns-sw68ss-795155.html) Цитрус | −61% |
-| Навушники Koss SP330 On-Ear (186230.101) | [399 ₴](https://www.moyo.ua/ua/navushniki_koss_sp330_on-ear_186230_101_/548293.html) MOYO | [999 ₴](https://ktc.ua/goods/navushniki_koss_sp330_black__186230_101.html) KTC | −60% |
+| Смарт-годинник Canyon Badian SW-68 White (CNS-SW68SS) | [699 ₴](https://ktc.ua/goods/smart_godinnik_canyon_sw_68_badian_white__cns_sw68ss.html) KTC | [1 799 ₴](https://www.foxtrot.com.ua/uk/shop/smart_chasiy_canyon_badian_sw_68_white_cns_sw68ss.html) Foxtrot | −61% |
 
 ## Зміни за добу
 
-Подешевшало: **95**, подорожчало: **121**, без змін: 24113.
+Подешевшало: **171**, подорожчало: **142**, без змін: 35196.
 
 | Товар | Було | Стало | Зміна |
 |---|---:|---:|---:|
@@ -133,14 +134,14 @@
 | [Вентилятор-охолоджувач ARDESTO ACO-B15_Sale](https://www.moyo.ua/ua/ventylyator-okholodzhuvach_ardesto_aco-b15_sale/828810.html) | 2 555 ₴ | 1 807 ₴ | −29,3% |
 | [Монітор портативний 15.3" Blackview DCM8 Dual Grey (BVDCM8)](https://artline.ua/uk/product/monitor-portativnyy-153-blackview-dcm8-dual-grey-bvdcm8) | 15 499 ₴ | 11 465 ₴ | −26,0% |
 | [Мультипіч DEERMA Air Fryer KZ100 (DEM-KZ100)](https://ktc.ua/goods/multipich_xiaomi_dem_kz100.html) | 2 699 ₴ | 1 999 ₴ | −25,9% |
+| [Гриль HOLMER HCG-160](https://www.foxtrot.com.ua/uk/shop/gril_holmer_hcg_160.html) | 1 499 ₴ | 1 159 ₴ | −22,7% |
+| [Фен BABYLISS 6709DE](https://www.foxtrot.com.ua/uk/shop/feniy-babyliss-6709de-chornij.html) | 2 449 ₴ | 1 999 ₴ | −18,4% |
 | [Фен BABYLISS 6709DE](https://ktc.ua/goods/fen_babyliss_6709de.html) | 2 449 ₴ | 1 999 ₴ | −18,4% |
-| [Миючий акумуляторний пилосос PHILIPS серії 3000 XC3131/01](https://ktc.ua/goods/ruchnij_bezdrotovij_pilosos_philips_3000_series__xc313101.html) | 13 999 ₴ | 11 999 ₴ | −14,3% |
-| [Ручний бездротовий пилосос DEERMA VX100 Ultra S (DEM-VX100ULTRAS)](https://ktc.ua/goods/ruchnij_bezdrotovij_pilosos_deerma_vx100_ultra_s_dem_vx100ultras.html) | 11 000 ₴ | 9 599 ₴ | −12,7% |
-| [Навушники JBL T510 BT (Black) JBLT510BTBLKEU](https://ktc.ua/goods/garnitura_jbl_tune_510bt_black__jblt510btblkeu.html) | 1 699 ₴ | 1 499 ₴ | −11,8% |
+| [Саундбар KLIPSCH Flexus Core 100 Soundbar Walnut (1073538)](https://www.foxtrot.com.ua/uk/shop/saundbariy-klipsch-flexus-core-100-soundbar-walnut-1073538.html) | 19 999 ₴ | 16 699 ₴ | −16,5% |
 
 ## Справжні й фальшиві знижки
 
-Справжніх знижок: **2070**, фальшивих: **3751**, без знижки: 8181, замало даних: 1566.
+Справжніх знижок: **3048**, фальшивих: **5087**, без знижки: 10831, замало даних: 2417.
 
 | Товар | Ціна | Типова | Знижка | Скор |
 |---|---:|---:|---:|---:|
@@ -153,5 +154,5 @@
 | [Телевізор Samsung 55" The Frame 4K QE55LS03HAUXUA Vision AI 2026](https://jabko.ua/product/televizor-samsung-55-qe55ls03hauxua) | 40 599 ₴ | 58 999 ₴ | −31,2% | 18.67 |
 | [Праска Tefal FV9845E0](https://www.ttt.ua/ua/shop/product/utiug-tefal-fv9845e0) | 3 999 ₴ | 5 199 ₴ | −23,1% | 18.6 |
 | [Очищувач повітря Shark NeverChange5 Air Purifier MAX HP300EU](https://vencon.ua/ua/products/shark-neverchange5-air-purifier-max-hp300eu) | 12 404 ₴ | 20 364 ₴ | −39,1% | 18.11 |
-| [Powerbank PROOVE Vibe Energy Plus 22.5W 10000 mAh Silver/White (PBVE15012206)](https://ktc.ua/goods/batareya_universalna_proove_vibe_energy_plus_10000mah_22_5w_silverwhite_pbve15012206.html) | 899 ₴ | 1 699 ₴ | −47,1% | 17.28 |
+| [Блендер KUMTEL HTB-07 White](https://www.foxtrot.com.ua/uk/shop/blenderiy-kumtel-htb-07-white.html) | 999 ₴ | 3 999 ₴ | −75,0% | 17.37 |
 
