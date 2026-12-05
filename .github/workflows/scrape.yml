@@ -108,7 +108,17 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Збір цін
-        run: npm run scrape -- "${{ matrix.shop }}" --fresh --store="$GITHUB_WORKSPACE/datastore"
+        run: |
+          # Код 2: сайт не пустив робота чи не відповідав, і збір чесно перервано. Це не поломка в нас:
+          # лише попередження, другий запуск дня спробує ще раз. Справжня поломка (код 1) лишається помилкою.
+          set +e
+          npm run scrape -- "${{ matrix.shop }}" --fresh --store="$GITHUB_WORKSPACE/datastore"
+          CODE=$?
+          if [ "$CODE" -eq 2 ]; then
+            echo "::warning title=${{ matrix.shop }}::Сайт не пустив або не відповідав, збір перервано; повторимо пізніше"
+            exit 0
+          fi
+          exit "$CODE"
       - name: Зібране
         if: always()
         uses: actions/upload-artifact@v4
@@ -177,8 +187,27 @@ jobs:
       - name: Котрийсь магазин не зібрався
         if: needs.collect.result != 'success'
         run: |
-          echo "Не всі магазини зібрались; подробиці в завданнях «collect»"
+          echo "Збір котрогось магазину зламався; подробиці в завданнях «collect»"
           exit 1
+
+      - name: Магазин не збирається кілька днів
+        env:
+          SHOPS: ${{ needs.plan.outputs.shops }}
+        run: |
+          # Разова відмова сайту — звичайна справа; три дні поспіль — уже привід розбиратися
+          BAD=""
+          for S in $(echo "$SHOPS" | jq -r '.[]'); do
+            OK=""
+            for D in $(ls datastore/runs | sort | tail -3); do
+              ST=$(jq -r '.status // empty' "datastore/runs/$D/$S.json" 2>/dev/null || true)
+              if [ -n "$ST" ] && [ "$ST" != "aborted" ]; then OK=1; fi
+            done
+            if [ -z "$OK" ]; then BAD="$BAD $S"; fi
+          done
+          if [ -n "$BAD" ]; then
+            echo "Не зібралися жодного разу за останні 3 дні:$BAD"
+            exit 1
+          fi
 
   inspect:
     if: github.event_name == 'workflow_dispatch' && inputs.mode != 'collect'

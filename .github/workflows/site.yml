@@ -49,5 +49,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-      - id: deployment
+      # Публікація часом падає через збій самого GitHub («Fetching artifact metadata failed»):
+      # тоді за хвилину пробуємо ще раз
+      - id: first
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+      - if: steps.first.outcome == 'failure'
+        run: sleep 90
+      - id: second
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - id: deployment
+        run: echo "page_url=${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}" >> "$GITHUB_OUTPUT"
