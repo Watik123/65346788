@@ -153,6 +153,26 @@ describe('імпорт сховища в базу', () => {
       expect((await importDataStore(prisma, dir)).gone).toBe(0)
     })
 
+    it('магазин віддав порожню категорію без помилок: її товари лишаються чинними, а за кілька днів зникають', async () => {
+      const tvs = Array.from({ length: 25 }, (_, n) => product({ externalId: `ktc-tv${n}`, name: `Телевізор Xiaomi TV A${n} 43`, modelCode: `L43MA-${1000 + n}`, oldPrice: null }))
+      const monitors = Array.from({ length: 60 }, (_, n) => other('ktc', n))
+      const tvOffer = () => prisma.offer.findFirstOrThrow({ where: { externalId: 'ktc-tv0' } })
+      put('2026-10-08', 'ktc', [...tvs, ...monitors], 'completed')
+      // Загалом товарів 70% від звичного, тож збір магазину повний, але телевізорів нуль
+      put('2026-10-09', 'ktc', monitors, 'completed')
+      const s = await importDataStore(prisma, dir)
+      expect(s.gone).toBe(0)
+      expect(s.partialCategories).toEqual(['ktc/televizory з 2026-10-08'])
+      expect((await tvOffer()).inStock).toBe(true)
+
+      // Розділ порожній уже кілька днів поспіль: це справжня зміна асортименту
+      for (const date of ['2026-10-10', '2026-10-11']) put(date, 'ktc', monitors, 'completed')
+      const later = await importDataStore(prisma, dir)
+      expect(later.gone).toBe(25)
+      expect(later.partialCategories).toEqual([])
+      expect((await tvOffer()).inStock).toBe(false)
+    })
+
     it('магазин давно не збирався: його ціни вже не чинні', async () => {
       put('2026-10-05', 'ktc', [tv('ktc')])
       for (const date of ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09']) put(date, 'moyo', [tv('moyo')])

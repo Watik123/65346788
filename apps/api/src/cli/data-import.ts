@@ -32,6 +32,8 @@ export interface ImportSummary {
   offers: number
   /** Пропозиції, яких в останньому повному зборі магазину вже немає: показуються як «немає в наявності» */
   gone: number
+  /** Категорії, що в останньому зборі магазину раптово спорожніли: «магазин/категорія з дати» */
+  partialCategories: string[]
   errors: { kind: string; message: string; date: string; shop: string }[]
   lastDate: string | null
 }
@@ -48,6 +50,13 @@ export const DEFAULT_IMPORT_DAYS = 100
 const PARTIAL_SHARE = 0.6
 /** Магазин не збирався довше за стільки діб: його ціни вже не вважаємо чинними */
 const SHOP_GRACE_DAYS = 2
+/**
+ * Категорія, де було хоча б стільки товарів, перевіряється окремо: буває, що магазин віддає порожній
+ * розділ без жодної помилки (бойлери Vencon 5 грудня), а загалом товарів вистачає, щоб збір здавався
+ * повним. Такий день для категорії вважаємо неповним; якщо так триває довше за SHOP_GRACE_DAYS,
+ * це вже не збій, а справжня зміна асортименту.
+ */
+const MIN_CATEGORY_CHECK = 20
 
 interface OfferState extends ClusterItem {
   externalId: string
@@ -105,11 +114,11 @@ export async function importDataStore(prisma: PrismaClient, root: string, opts: 
   const files = allFiles.filter((f) => windowDays.has(f.date))
   const decisions = new MatchDecisions(readDecisions(root))
   const categoryIds = await ensureCategories(prisma)
-  const summary: ImportSummary = { days: windowDays.size, files: files.length, records: 0, saved: 0, invalid: 0, notNew: 0, removed: 0, filtered: 0, products: 0, offers: 0, gone: 0, errors: [], lastDate: null }
+  const summary: ImportSummary = { days: windowDays.size, files: files.length, records: 0, saved: 0, invalid: 0, notNew: 0, removed: 0, filtered: 0, products: 0, offers: 0, gone: 0, partialCategories: [], errors: [], lastDate: null }
 
   // 1. Читання: останній стан кожної пропозиції та її ціни по днях
   const offers = new Map<string, OfferState>()
-  const shopDays = new Map<string, { date: string; count: number; status: string | null }[]>()
+  const shopDays = new Map<string, { date: string; count: number; status: string | null; categories: Map<string, number> }[]>()
   for (const f of files) {
     const { records, invalid } = readDayFile(f)
     summary.invalid += invalid
@@ -118,6 +127,7 @@ export async function importDataStore(prisma: PrismaClient, root: string, opts: 
       if (summary.errors.length < 200) summary.errors.push({ kind, message, date: f.date, shop: f.shop })
     }
     const seenToday = new Set<string>()
+    const categoriesToday = new Map<string, number>()
     for (const r of records) {
       summary.records++
       if (isNotNew(r.name)) {
@@ -142,6 +152,7 @@ export async function importDataStore(prisma: PrismaClient, root: string, opts: 
       // тож за день береться перший запис
       if (seenToday.has(key)) continue
       seenToday.add(key)
+      categoriesToday.set(p.categorySlug, (categoriesToday.get(p.categorySlug) ?? 0) + 1)
 
       let o = offers.get(key)
       if (o && (p.price < o.lastPrice / MAX_PRICE_JUMP || p.price > o.lastPrice * MAX_PRICE_JUMP)) {
@@ -188,7 +199,7 @@ export async function importDataStore(prisma: PrismaClient, root: string, opts: 
       o.points.set(f.date, { price: p.price, inStock: p.inStock, isPromo: p.oldPrice !== null && p.oldPrice > p.price })
       summary.saved++
     }
-    shopDays.set(f.shop, [...(shopDays.get(f.shop) ?? []), { date: f.date, count: seenToday.size, status: runStatus(root, f.date, f.shop) }])
+    shopDays.set(f.shop, [...(shopDays.get(f.shop) ?? []), { date: f.date, count: seenToday.size, status: runStatus(root, f.date, f.shop), categories: categoriesToday }])
   }
 
   // 2. Чи чинна пропозиція. Магазини не показують проданий товар у списках, тож запис просто зникає.
@@ -196,22 +207,40 @@ export async function importDataStore(prisma: PrismaClient, root: string, opts: 
   //    товарів) і пізніших; якщо магазин давно не збирався, його ціни вже не чинні взагалі.
   const lastDate = summary.lastDate
   const currentSince = new Map<string, string | null>()
+  /** Для категорій, що в останніх повних зборах магазину раптово спорожніли: дата їхнього останнього повного збору */
+  const categorySince = new Map<string, string>()
+  const daysBetween = (a: string, b: string) => (parseDay(b).getTime() - parseDay(a).getTime()) / DAY_MS
   for (const [shop, days] of shopDays) {
     let fullCount = 0
     let lastFull: string | null = null
+    const cats = new Map<string, { count: number; date: string }>()
     for (const d of days) {
       const partial = d.status === 'aborted' || (fullCount > 0 && d.count < fullCount * PARTIAL_SHARE)
-      if (!partial) {
-        fullCount = d.count
-        lastFull = d.date
+      if (partial) continue
+      fullCount = d.count
+      lastFull = d.date
+      for (const cat of new Set([...cats.keys(), ...d.categories.keys()])) {
+        const count = d.categories.get(cat) ?? 0
+        const prev = cats.get(cat)
+        const dropped = prev !== undefined && prev.count >= MIN_CATEGORY_CHECK && count < prev.count * PARTIAL_SHARE
+        // Короткий провал не рахуємо; довгий приймаємо як новий звичайний обсяг категорії
+        if (!dropped || daysBetween(prev.date, d.date) > SHOP_GRACE_DAYS) cats.set(cat, { count, date: d.date })
       }
     }
-    const fresh = lastFull !== null && lastDate !== null && parseDay(lastDate).getTime() - parseDay(lastFull).getTime() <= SHOP_GRACE_DAYS * DAY_MS
+    const fresh = lastFull !== null && lastDate !== null && daysBetween(lastFull, lastDate) <= SHOP_GRACE_DAYS
     currentSince.set(shop, fresh ? lastFull : null)
+    if (!fresh || !lastFull) continue
+    for (const [cat, c] of cats) {
+      if (c.date < lastFull) {
+        categorySince.set(`${shop}|${cat}`, c.date)
+        summary.partialCategories.push(`${shop}/${cat} з ${c.date}`)
+      }
+    }
   }
   const isCurrent = (o: OfferState) => {
     const since = currentSince.get(o.shop)
-    return since !== null && since !== undefined && o.lastSeen >= since
+    if (since === null || since === undefined) return false
+    return o.lastSeen >= (categorySince.get(`${o.shop}|${o.category}`) ?? since)
   }
 
   // 3. Зіставлення: які пропозиції різних магазинів є тим самим товаром
@@ -315,6 +344,8 @@ async function main() {
       `Імпорт: днів ${s.days}, файлів ${s.files}, записів ${s.records}, збережено ${s.saved}, не нових ${s.notNew}, прибраних категорій ${s.removed}, відсіяно ${s.filtered}, пошкоджених рядків ${s.invalid}, помилок ${s.errors.length}`,
     )
     console.log(`Товарів ${s.products}, пропозицій ${s.offers}, з них уже немає в магазинах ${s.gone}`)
+    if (s.partialCategories.length)
+      console.log(`Категорії, що раптово спорожніли (ціни з попереднього збору вважаються чинними): ${s.partialCategories.join(', ')}`)
     for (const e of s.errors.slice(0, 10)) console.log(`  ${e.date} ${e.shop} ${e.kind}: ${e.message}`)
     if (s.lastDate) {
       const deals = await recomputeDeals(prisma, { today: parseDay(s.lastDate) })
