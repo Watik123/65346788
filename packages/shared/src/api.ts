@@ -3,6 +3,7 @@ import type { DealStatus, Reason } from './deal'
 /** Типи відповідей API. Дати передаються рядками: «РРРР-ММ-ДД» для діб, ISO для моментів. */
 
 export const SORT_OPTIONS = [
+  { value: 'hot', label: 'Спершу цікаві', defaultOrder: 'desc' },
   { value: 'score', label: 'Спершу найвигідніші', defaultOrder: 'desc' },
   { value: 'discount', label: 'За розміром знижки', defaultOrder: 'desc' },
   { value: 'price', label: 'За ціною', defaultOrder: 'asc' },

@@ -8,6 +8,7 @@ import type {
   CategoryNodeDto,
 } from './api'
 import { SORT_OPTIONS } from './api'
+import { rankHot } from './hot'
 import { queryCompare, toCompareItem, type CompareItemDto, type CompareQueryParams, type CompareResponse } from './compare'
 
 /**
@@ -71,10 +72,15 @@ export function queryFeed(feed: FeedItemDto[], categories: CategoryNodeDto[], q:
       case 'popularity':
         return sign * (a.shopsCount - b.shopsCount) || b.score - a.score
       case 'score':
+      case 'hot':
         return sign * (a.score - b.score)
     }
   }
-  const sorted = [...items].sort((a, b) => byKey(a, b) || a.id - b.id)
+  let sorted: FeedItemDto[]
+  if (q.sort === 'hot') {
+    sorted = rankHot(items)
+    if (sign === 1) sorted.reverse()
+  } else sorted = [...items].sort((a, b) => byKey(a, b) || a.id - b.id)
 
   const total = sorted.length
   const start = (q.page - 1) * q.limit

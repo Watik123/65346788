@@ -12,7 +12,7 @@ describe('parseFeedSearch', () => {
       minPrice: undefined,
       maxPrice: undefined,
       minRating: undefined,
-      sort: 'score',
+      sort: 'hot',
       order: undefined,
       page: 1,
     })
@@ -35,7 +35,7 @@ describe('parseFeedSearch', () => {
 
   it('відкидає сміття замість того, щоб ламати сторінку', () => {
     const f = parse('sort=hack&order=sideways&minDiscount=abc&minPrice=-5&minRating=9&page=0&shop=,,alfa,alfa')
-    expect(f.sort).toBe('score')
+    expect(f.sort).toBe('hot')
     expect(f.order).toBeUndefined()
     expect(f.minDiscount).toBeUndefined()
     expect(f.minPrice).toBeUndefined()
@@ -48,7 +48,7 @@ describe('parseFeedSearch', () => {
 describe('toSearchParams', () => {
   it('не записує значення за замовчуванням', () => {
     expect(toSearchParams(parse('')).toString()).toBe('')
-    expect(toSearchParams(parse('sort=score&page=1&minDiscount=0')).toString()).toBe('')
+    expect(toSearchParams(parse('sort=hot&page=1&minDiscount=0')).toString()).toBe('')
   })
 
   it('туди й назад дає те саме', () => {

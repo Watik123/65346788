@@ -1,4 +1,4 @@
-import { SORT_OPTIONS, type FeedItemDto, type FeedResponse, type SortKey, type SortOrder } from '@znyzhky/shared'
+import { rankHot, SORT_OPTIONS, type FeedItemDto, type FeedResponse, type SortKey, type SortOrder } from '@znyzhky/shared'
 import type { Prisma, PrismaClient } from '../generated/prisma/client'
 import type { FeedQuery } from '../schemas'
 import { latestDataDay, loadShopRefs, loadSparklines } from './common'
@@ -26,6 +26,7 @@ function buildOrderBy(sort: SortKey, order: SortOrder | undefined): Prisma.Produ
     case 'popularity':
       return [{ shopsCount: dir }, { score: 'desc' }, { productId: 'asc' }]
     case 'score':
+    case 'hot':
       return [{ score: dir }, { productId: 'asc' }]
   }
 }
@@ -51,13 +52,14 @@ export async function getFeed(prisma: PrismaClient, q: FeedQuery): Promise<FeedR
     productWhere.offers = { some: { inStock: true, shop: { slug: { in: q.shop }, isActive: true } } }
   }
 
+  // «Спершу цікаві» рахується по всьому списку (див. rankHot), тому сторінку вирізаємо вже після
+  const hot = q.sort === 'hot'
   const [total, rows, endDay] = await Promise.all([
     prisma.productDeal.count({ where }),
     prisma.productDeal.findMany({
       where,
       orderBy: buildOrderBy(q.sort as SortKey, q.order),
-      skip: (q.page - 1) * q.limit,
-      take: q.limit,
+      ...(!hot && { skip: (q.page - 1) * q.limit, take: q.limit }),
       include: { product: { include: { category: { select: { slug: true, name: true } } } } },
     }),
     latestDataDay(prisma),
@@ -89,5 +91,11 @@ export async function getFeed(prisma: PrismaClient, q: FeedQuery): Promise<FeedR
     }
   })
 
-  return { items, total, page: q.page, limit: q.limit, pages: Math.max(1, Math.ceil(total / q.limit)) }
+  let page = items
+  if (hot) {
+    const ranked = rankHot(items)
+    if ((q.order ?? 'desc') === 'asc') ranked.reverse()
+    page = ranked.slice((q.page - 1) * q.limit, q.page * q.limit)
+  }
+  return { items: page, total, page: q.page, limit: q.limit, pages: Math.max(1, Math.ceil(total / q.limit)) }
 }

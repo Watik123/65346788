@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildStaticIndex, decodeProduct, encodeProduct, snapshotCompare, snapshotFeed, snapshotProduct, staticCompare, staticFeed, type ApiErrorResponse, type CompareQueryParams, type CompareResponse, type FeedQueryParams, type FeedResponse, type FiltersResponse, type ProductDetailResponse, type RejectedResponse } from '@znyzhky/shared'
+import { buildStaticIndex, decodeProduct, encodeProduct, rankHot, snapshotCompare, snapshotFeed, snapshotProduct, staticCompare, staticFeed, type ApiErrorResponse, type CompareQueryParams, type CompareResponse, type FeedQueryParams, type FeedResponse, type FiltersResponse, type ProductDetailResponse, type RejectedResponse } from '@znyzhky/shared'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { seedDatabase } from '../prisma/seed/seed-database'
@@ -62,13 +62,17 @@ describe('GET /api/health', () => {
 })
 
 describe('GET /api/feed', () => {
-  it('за замовчуванням віддає лише справжні знижки, від найкращого скору', async () => {
+  it('за замовчуванням віддає лише справжні знижки, спершу цікаві', async () => {
     const f = await feed('?limit=60')
     expect(f.total).toBe(17)
     expect(f.items).toHaveLength(17)
-    const scores = f.items.map((i) => i.score)
-    expect(scores).toEqual([...scores].sort((a, b) => b - a))
+    expect(f.items.map((i) => i.id)).toEqual(rankHot(f.items).map((i) => i.id))
     expect(f.items.every((i) => i.score > 0 && i.discountPercent >= 5)).toBe(true)
+  })
+
+  it('«Спершу найвигідніші» сортує від найкращого скору', async () => {
+    const scores = (await feed('?limit=60&sort=score')).items.map((i) => i.score)
+    expect(scores).toEqual([...scores].sort((a, b) => b - a))
   })
 
   it('картка містить усе потрібне: ціну, знижку, оцінку, магазини, міні-графік', async () => {
@@ -239,7 +243,7 @@ describe('GET /api/filters', () => {
     expect(body.shops.every((s) => s.dealCount > 0)).toBe(true)
     expect(body.priceRange?.min).toBeLessThan(body.priceRange?.max ?? 0)
     expect(body.maxDiscountPercent).toBeGreaterThan(20)
-    expect(body.sortOptions.map((o) => o.value)).toEqual(['score', 'discount', 'price', 'popularity'])
+    expect(body.sortOptions.map((o) => o.value)).toEqual(['hot', 'score', 'discount', 'price', 'popularity'])
   })
 })
 
@@ -377,6 +381,8 @@ describe('знімок для сайту без сервера збігаєть�
     { category: 'smartfony', minDiscount: 10, maxPrice: 25000, sort: 'price' },
     { limit: 7, page: 3, sort: 'discount' },
     { limit: 7, page: 9 },
+    { sort: 'hot', limit: 5, page: 2 },
+    { sort: 'hot', order: 'asc', category: 'elektronika' },
   ]
 
   it('на кожному наборі параметрів дає ту саму відповідь, що й база', async () => {

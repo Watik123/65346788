@@ -38,7 +38,7 @@ describe('FeedPage', () => {
     expect(await screen.findByText('17 знижок')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Телевізор Samsung 1' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Телевізор Samsung 2' })).toBeTruthy()
-    expect(lastQuery()).toMatchObject({ sort: 'score', page: 1, limit: 12 })
+    expect(lastQuery()).toMatchObject({ sort: 'hot', page: 1, limit: 12 })
   })
 
   it('читає фільтри з посилання', async () => {

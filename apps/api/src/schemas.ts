@@ -17,7 +17,7 @@ export const feedQuerySchema = z
     minPrice: z.coerce.number().int().min(0).optional(),
     maxPrice: z.coerce.number().int().min(0).optional(),
     minRating: z.coerce.number().min(0).max(5).optional(),
-    sort: z.enum(sortKeys).default('score'),
+    sort: z.enum(sortKeys).default('hot'),
     order: z.enum(['asc', 'desc']).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(60).default(24),

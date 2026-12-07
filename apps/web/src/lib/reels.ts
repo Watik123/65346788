@@ -1,11 +1,14 @@
-import { formatPrice, type CategoryNodeDto, type FeedItemDto } from '@znyzhky/shared'
+import { desirability, familyKey, formatPrice, type CategoryNodeDto, type FeedItemDto } from '@znyzhky/shared'
+
+export { familyKey }
 
 /**
  * Стрічка «Для вас»: справжні знижки по одній на весь екран, як відео в TikTok.
  *
  * Як складається порядок (картка за карткою):
- *  1. Якість знижки без урахування глядача: відсотки й гривні економії, свіже падіння ціни,
- *     скільки магазинів продає товар, наскільки категорія цікава для «просто погортати».
+ *  1. Якість знижки без урахування глядача: відсотки й гривні економії, свіже падіння ціни і, найбільше,
+ *     наскільки товар хочеться побачити (desirability зі спільного коду: категорія, відома модель на кшталт
+ *     iPhone чи PlayStation, відгуки, кількість магазинів, відомий бренд).
  *  2. Смак глядача. Кожен товар описано ознаками: категорія та її розділ, бренд, цінова смуга,
  *     дешевий чи дорогий він серед своєї категорії, розмір знижки, магазин, популярність, характерні
  *     слова назви (Galaxy, AirPods, Roborock…). Кожна дія глядача — доказ «за» чи «проти» всіх ознак
@@ -21,38 +24,6 @@ import { formatPrice, type CategoryNodeDto, type FeedItemDto } from '@znyzhky/sh
  *  5. Новизна: побачене в минулі візити йде в кінець черги; кожна п'ята картка розвідувальна.
  * Усе це зберігається лише в браузері глядача.
  */
-
-/** Наскільки категорія цікава для «просто погортати», від −1 до 1; решта категорій нейтральні */
-const CATEGORY_APPEAL: Record<string, number> = {
-  smartfony: 1,
-  navushnyky: 0.8,
-  'smart-hodynnyky': 0.8,
-  planshety: 0.7,
-  televizory: 0.7,
-  'ihrovi-konsoli': 0.9,
-  'portatyvna-akustyka': 0.6,
-  monitory: 0.4,
-  fotoaparaty: 0.5,
-  'roboty-pylososy': 0.5,
-  kavovarky: 0.4,
-  aerohryli: 0.4,
-  'zaryadni-stantsii': 0.3,
-  saundbary: 0.3,
-  powerbanky: 0.2,
-  feny: 0.1,
-  vytyazhky: -0.6,
-  'varylni-poverkhni': -0.5,
-  dukhovky: -0.4,
-  boilery: -0.6,
-  prasky: -0.4,
-  'posudomyini-mashyny': -0.3,
-  'pralni-mashyny': -0.2,
-  'mikrokhvylovi-pechi': -0.3,
-  routery: -0.2,
-  plyty: -0.4,
-  'morozylni-kamery': -0.4,
-  'sushylni-mashyny': -0.2,
-}
 
 // ───────────────────────── Ознаки товару ─────────────────────────
 
@@ -437,26 +408,6 @@ export function dwellSignal(ms: number): ReelSignal | null {
 // ───────────────────────── Якість і схожість ─────────────────────────
 
 /**
- * «Сімейство» товару: та сама модель у різних кольорах чи з різною пам'яттю.
- * Бренд і два наступні значущі слова назви, без пам'яті, кольорів і дужок.
- */
-export function familyKey(item: Pick<FeedItemDto, 'name' | 'brand'>): string {
-  const brand = brandKey(item.brand)
-  const words = item.name
-    .toLowerCase()
-    .replace(/\(.*?\)|\[.*?\]|\{.*?\}/g, ' ')
-    .replace(/\b\d+\s?(gb|tb|гб|тб)\b/giu, ' ')
-    .replace(/\b\d+\/\d+\b/g, ' ')
-    .replace(/[^\p{L}\p{N}+]+/gu, ' ')
-    .trim()
-    .split(' ')
-    .filter((w) => w && !COLOR_WORDS.test(w))
-  const at = brand ? words.indexOf(brand.split(' ')[0] as string) : -1
-  const rest = at >= 0 ? words.slice(at + 1) : words.slice(1)
-  return `${brand}|${rest.slice(0, 2).join(' ')}`
-}
-
-/**
  * Коди моделі з назви (EAF7B, QE75QN900FUXUA, SM-F976…): той самий товар буває в стрічці двічі під
  * різними назвами, якщо зіставлення магазинів його не об'єднало. Лише слова з літерами й цифрами від 4 знаків.
  */
@@ -489,10 +440,8 @@ const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x
 export function baseQuality(item: FeedItemDto): number {
   const pct = clamp(item.discountPercent, 0, 50) / 50
   const money = clamp(Math.log10(Math.max(item.discountAmount, 1)) / 4.5, 0, 1)
-  const shops = Math.min(item.shopsCount, 6) / 6
-  const reviews = clamp(Math.log10(1 + item.reviewCount) / 3, 0, 1)
-  const appeal = CATEGORY_APPEAL[item.category.slug] ?? 0
-  return 0.38 * pct + 0.24 * money + 0.12 * shops + 0.06 * reviews + 0.12 * appeal + (isFreshDrop(item.sparkline) ? 0.08 : 0)
+  // Наскільки товар хочеться побачити: категорія, відома модель (iPhone, PlayStation…), відгуки, магазини, бренд
+  return 0.3 * pct + 0.2 * money + 0.42 * desirability(item) + (isFreshDrop(item.sparkline) ? 0.08 : 0)
 }
 
 interface ItemKeys {

@@ -15,7 +15,7 @@ export interface FeedFilters {
   page: number
 }
 
-export const DEFAULT_FILTERS: FeedFilters = { shops: [], sort: 'score', page: 1 }
+export const DEFAULT_FILTERS: FeedFilters = { shops: [], sort: 'hot', page: 1 }
 
 const sortKeys = new Set<string>(SORT_OPTIONS.map((o) => o.value))
 
@@ -38,7 +38,7 @@ export function parseFeedSearch(sp: URLSearchParams): FeedFilters {
     minPrice: num(sp.get('minPrice'), { int: true, min: 0, max: 10_000_000 }),
     maxPrice: num(sp.get('maxPrice'), { int: true, min: 0, max: 10_000_000 }),
     minRating: num(sp.get('minRating'), { min: 0, max: 5 }),
-    sort: sort && sortKeys.has(sort) ? (sort as SortKey) : 'score',
+    sort: sort && sortKeys.has(sort) ? (sort as SortKey) : 'hot',
     order: order === 'asc' || order === 'desc' ? order : undefined,
     page: num(sp.get('page'), { int: true, min: 1, max: 10_000 }) ?? 1,
   }
@@ -53,7 +53,7 @@ export function toSearchParams(f: FeedFilters): URLSearchParams {
   if (f.minPrice !== undefined) sp.set('minPrice', String(f.minPrice))
   if (f.maxPrice !== undefined) sp.set('maxPrice', String(f.maxPrice))
   if (f.minRating) sp.set('minRating', String(f.minRating))
-  if (f.sort !== 'score') sp.set('sort', f.sort)
+  if (f.sort !== 'hot') sp.set('sort', f.sort)
   if (f.order) sp.set('order', f.order)
   if (f.page > 1) sp.set('page', String(f.page))
   return sp
