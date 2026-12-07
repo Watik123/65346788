@@ -1,100 +1,18 @@
 {
   "shop": "foxtrot",
   "date": "2026-12-07",
-  "startedAt": "2026-12-07T09:51:00.730Z",
-  "finishedAt": "2026-12-07T10:00:25.008Z",
-  "status": "aborted",
-  "found": 0,
-  "saved": 0,
-  "skipped": 0,
-  "skippedByReason": {},
-  "errors": 17,
-  "note": "Зупинено: 8 невдалих завантажень поспіль. Схоже, сайт блокує збір або недоступний.",
-  "errorList": [
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/mobilnye_telefony_smartfony.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/planshety.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/led_televizory.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/led_televizory.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/gk-monitory.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/naushniki.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/naushniki.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/smart_chasi.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/smart_brasleti.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/smart_brasleti.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/portativnaia_akustika.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/domashnie_kinoteatry.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/igrovye_pristavki.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/fotoapparaty.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/marshrutizatory.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/portativnie_zariadnie_ustroistva.html",
-      "message": "HTTP 403"
-    },
-    {
-      "kind": "fetch",
-      "url": "https://www.foxtrot.com.ua/uk/shop/portativnye-zaryadnye-stancii.html",
-      "message": "HTTP 403"
-    }
-  ]
+  "startedAt": "2026-12-07T17:06:45.651Z",
+  "finishedAt": "2026-12-07T17:16:45.676Z",
+  "status": "completed",
+  "found": 11621,
+  "saved": 11621,
+  "skipped": 1414,
+  "skippedByReason": {
+    "not_new": 248,
+    "duplicate": 1114,
+    "not_a_product": 52
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
 }
