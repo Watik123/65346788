@@ -1,22 +1,55 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { formatPrice, type FeedItemDto } from '@znyzhky/shared'
 import { makeItem } from '../test/fixtures'
-import { applySignal, dwellSignal, emptyProfile, familyKey, isFreshDrop, modelCodes, pickNext, seededRandom } from './reels'
+import {
+  affinity,
+  applySignal,
+  buildReelsIndex,
+  dwellSignal,
+  emptyProfile,
+  familyKey,
+  forgetFeature,
+  interests,
+  isFreshDrop,
+  loadProfile,
+  modelCodes,
+  pickNext,
+  priceBand,
+  saveProfile,
+  seededRandom,
+  setInterest,
+  type ReelsProfile,
+} from './reels'
 
+const T = 1000
 const cats = ['televizory', 'smartfony', 'navushnyky', 'feny', 'elektrochainyky', 'pylososy']
-const pool = Array.from({ length: 120 }, (_, n) => {
+const brands = ['Samsung', 'Apple', 'Xiaomi', 'Philips', 'Bosch', 'Sony', 'JBL']
+const shops = [
+  { slug: 'ktc', name: 'KTC' },
+  { slug: 'moyo', name: 'MOYO' },
+  { slug: 'citrus', name: 'Цитрус' },
+]
+const pool: FeedItemDto[] = Array.from({ length: 140 }, (_, n) => {
   const cat = cats[n % cats.length] as string
-  return makeItem(n + 1, { name: `Товар ${cat} Model${n}X`, brand: `Brand${n % 7}`, category: { slug: cat, name: cat }, discountPercent: 10 + (n % 30), discountAmount: 500 + n * 10 })
+  return makeItem(n + 1, {
+    name: `Товар ${cat} Model${n}X`,
+    brand: brands[n % brands.length] as string,
+    category: { slug: cat, name: cat },
+    bestShop: shops[n % shops.length] as { slug: string; name: string },
+    bestPrice: [399, 1200, 3500, 8000, 18000, 40000, 90000][n % 7] as number,
+    discountPercent: 10 + (n % 30),
+    discountAmount: 500 + n * 10,
+  })
 })
-const ctx = (over = {}) => ({ profile: emptyProfile(), shown: [], today: 100, random: seededRandom(7), ...over })
+const index = buildReelsIndex(pool)
+const ctx = (over: Partial<Parameters<typeof pickNext>[1]> = {}) => ({ profile: emptyProfile(), index, shown: [], today: T, random: seededRandom(7), ...over })
+const count = (xs: FeedItemDto[], pred: (i: FeedItemDto) => boolean) => xs.filter(pred).length
 
-describe('стрічка «Для вас»', () => {
+describe('стрічка «Для вас»: різноманіття', () => {
   it('категорія не повторюється на трьох картках поспіль', () => {
     const picked = pickNext(pool, ctx(), 40)
     expect(picked).toHaveLength(40)
-    for (let i = 2; i < picked.length; i++) {
-      const window = picked.slice(i - 2, i + 1).map((p) => p.category.slug)
-      expect(new Set(window).size).toBe(3)
-    }
+    for (let i = 2; i < picked.length; i++) expect(new Set(picked.slice(i - 2, i + 1).map((p) => p.category.slug)).size).toBe(3)
   })
 
   it('варіанти однієї моделі не йдуть разом: той самий код чи та сама модель в іншому кольорі', () => {
@@ -24,41 +57,134 @@ describe('стрічка «Для вас»', () => {
     expect(modelCodes('Мультипіч Electrolux 700 Air Fryer (EAF7B)')).toContain('EAF7B')
     expect(modelCodes('Смартфон Samsung 12/256GB 5000mAh')).toEqual([])
     const twins = [
-      makeItem(1, { name: 'Мультипіч ELECTROLUX EAF7B', brand: 'Electrolux', category: { slug: 'aerohryli', name: 'Аерогрилі' } }),
-      makeItem(2, { name: 'Мультипіч Electrolux 700 Air Fryer (EAF7B)', brand: 'Electrolux', category: { slug: 'aerohryli', name: 'Аерогрилі' } }),
+      makeItem(1001, { name: 'Мультипіч ELECTROLUX EAF7B', brand: 'Electrolux', category: { slug: 'aerohryli', name: 'Аерогрилі' } }),
+      makeItem(1002, { name: 'Мультипіч Electrolux 700 Air Fryer (EAF7B)', brand: 'Electrolux', category: { slug: 'aerohryli', name: 'Аерогрилі' } }),
       ...pool,
     ]
-    const ids = pickNext(twins, ctx(), 60).map((p) => p.id)
-    const [a, b] = [ids.indexOf(1), ids.indexOf(2)]
-    // Обидва можуть трапитись, але не ближче ніж за 40 карток один від одного
+    const ids = pickNext(twins, { ...ctx(), index: buildReelsIndex(twins) }, 60).map((p) => p.id)
+    const [a, b] = [ids.indexOf(1001), ids.indexOf(1002)]
     if (a >= 0 && b >= 0) expect(Math.abs(a - b)).toBeGreaterThan(40)
   })
 
-  it('«Не цікаво» прибирає товар, а двічі — і всю категорію; «Цікаво» додає категорії', () => {
-    let p = emptyProfile()
-    const fen = pool.find((i) => i.category.slug === 'feny')!
-    p = applySignal(p, fen, 'not_interested')
-    p = applySignal(p, fen, 'not_interested')
-    expect(p.hidden).toEqual([fen.id])
-    expect(pickNext(pool, ctx({ profile: p }), 50).some((i) => i.category.slug === 'feny')).toBe(false)
-
-    let fan = emptyProfile()
-    const tv = pool.find((i) => i.category.slug === 'televizory')!
-    for (let k = 0; k < 3; k++) fan = applySignal(fan, tv, 'like')
-    const count = (profile: typeof fan) => pickNext(pool, ctx({ profile }), 30).filter((i) => i.category.slug === 'televizory').length
-    expect(count(fan)).toBeGreaterThan(count(emptyProfile()))
+  it('пул вичерпано: повертає скільки є, без повторів', () => {
+    const small = pool.slice(0, 7)
+    const picked = pickNext(small, { ...ctx(), index: buildReelsIndex(small) }, 20)
+    expect(new Set(picked.map((i) => i.id)).size).toBe(7)
   })
 
   it('бачене в минулі візити йде далі в чергу', () => {
     const first = pickNext(pool, ctx(), 5)
-    const seen = Object.fromEntries(first.map((i) => [String(i.id), 99]))
+    const seen = Object.fromEntries(first.map((i) => [String(i.id), T - 1]))
     const again = pickNext(pool, ctx({ profile: { ...emptyProfile(), seen } }), 5)
     expect(again.some((i) => first.includes(i))).toBe(false)
   })
+})
 
-  it('пул вичерпано: повертає скільки є, без повторів', () => {
-    const picked = pickNext(pool.slice(0, 7), ctx(), 20)
-    expect(new Set(picked.map((i) => i.id)).size).toBe(7)
+describe('стрічка «Для вас»: смак глядача з багатьох ознак', () => {
+  it('товар описано ознаками: категорія, бренд, ціна, ярус у категорії, знижка, магазин, популярність', () => {
+    const f = index.features.get(1) ?? []
+    for (const kind of ['cat:', 'brand:', 'price:', 'tier:', 'disc:', 'shop:', 'pop:']) expect(f.some((x) => x.startsWith(kind))).toBe(true)
+  })
+
+  it('«Не цікаво» без пояснення трохи знижує все схоже, але нічого не прибирає повністю', () => {
+    const item = pool[0] as FeedItemDto
+    const p = applySignal(emptyProfile(), item, 'not_interested', index, T)
+    expect(p.hidden).toEqual([item.id])
+    expect(affinity(p.ev[`cat:${item.category.slug}`], T)).toBeLessThan(0)
+    expect(count(pickNext(pool, ctx({ profile: p }), 60), (i) => i.category.slug === item.category.slug)).toBeGreaterThan(0)
+  })
+
+  it('«Не цікавлять» категорія, «не люблю» бренд, «не купую» в магазині: прибирає саме названу ознаку', () => {
+    const item = pool[0] as FeedItemDto
+    const byCat = pickNext(pool, ctx({ profile: applySignal(emptyProfile(), item, 'not_interested', index, T, 'category') }), 60)
+    expect(count(byCat, (i) => i.category.slug === item.category.slug)).toBe(0)
+    expect(count(byCat, (i) => i.brand === item.brand)).toBeGreaterThan(0)
+
+    const byBrand = pickNext(pool, ctx({ profile: applySignal(emptyProfile(), item, 'not_interested', index, T, 'brand') }), 60)
+    expect(count(byBrand, (i) => i.brand === item.brand)).toBe(0)
+    expect(count(byBrand, (i) => i.category.slug === item.category.slug)).toBeGreaterThan(0)
+
+    const byShop = pickNext(pool, ctx({ profile: applySignal(emptyProfile(), item, 'not_interested', index, T, 'shop') }), 60)
+    expect(count(byShop, (i) => i.bestShop.slug === item.bestShop.slug)).toBe(0)
+  })
+
+  it('«Задорого» прибирає цю цінову смугу й дорожчі, дешевші лишаються', () => {
+    const pricey = pool.find((i) => i.bestPrice === 18000) as FeedItemDto
+    const p = applySignal(emptyProfile(), pricey, 'not_interested', index, T, 'price')
+    const picked = pickNext(pool, ctx({ profile: p }), 40)
+    const before = pickNext(pool, ctx(), 40)
+    expect(count(picked, (i) => i.bestPrice >= 18000)).toBeLessThan(count(before, (i) => i.bestPrice >= 18000))
+    expect(count(picked, (i) => i.bestPrice < 18000)).toBeGreaterThan(20)
+  })
+
+  it('«Цікаво» піднімає бренд і категорію, а сусідні цінові смуги теж трохи', () => {
+    const apple = pool.find((i) => i.brand === 'Apple' && i.category.slug === 'smartfony') as FeedItemDto
+    let p = emptyProfile()
+    for (let k = 0; k < 3; k++) p = applySignal(p, apple, 'like', index, T)
+    expect(p.liked).toEqual([apple.id])
+    const band = priceBand(apple.bestPrice)
+    expect(affinity(p.ev[`price:${band + 1}`] ?? p.ev[`price:${band - 1}`], T)).toBeGreaterThan(0)
+    const fan = pickNext(pool, ctx({ profile: p }), 30)
+    const plain = pickNext(pool, ctx(), 30)
+    expect(count(fan, (i) => i.brand === 'Apple')).toBeGreaterThan(count(plain, (i) => i.brand === 'Apple'))
+    // Навіть улюблений бренд не займає всю стрічку
+    expect(count(fan, (i) => i.brand === 'Apple')).toBeLessThanOrEqual(10)
+    // Скасований лайк прибирає доданий доказ
+    const undone = applySignal(applySignal(emptyProfile(), apple, 'like', index, T), apple, 'unlike', index, T)
+    expect(undone.liked).toEqual([])
+    expect(affinity(undone.ev[`brand:apple`], T)).toBeCloseTo(0)
+  })
+
+  it('схоже на щойно вподобане піднімається вище', () => {
+    const tv = pool.filter((i) => i.category.slug === 'televizory' && i.brand === 'Sony')
+    const plain = pickNext(pool, ctx(), 12)
+    const warm = pickNext(pool, ctx({ engaged: tv.slice(0, 2) }), 12)
+    expect(count(warm, (i) => i.brand === 'Sony')).toBeGreaterThanOrEqual(count(plain, (i) => i.brand === 'Sony'))
+  })
+
+  it('докази старіють: за три тижні вдвічі слабші', () => {
+    const p = applySignal(emptyProfile(), pool[0] as FeedItemDto, 'like', index, T)
+    const f = `cat:${(pool[0] as FeedItemDto).category.slug}`
+    const now = affinity(p.ev[f], T)
+    const later = affinity(p.ev[f], T + 21)
+    expect(later).toBeGreaterThan(0)
+    expect(later).toBeLessThan(now)
+  })
+})
+
+describe('стрічка «Для вас»: налаштування й збереження', () => {
+  afterEach(() => localStorage.clear())
+
+  it('показує, що стрічка дізналась, і дозволяє це забути чи додати самому', () => {
+    const item = pool[0] as FeedItemDto
+    let p: ReelsProfile = emptyProfile()
+    for (let k = 0; k < 2; k++) p = applySignal(p, item, 'like', index, T)
+    p = applySignal(p, pool[1] as FeedItemDto, 'not_interested', index, T, 'brand')
+    const { likes, dislikes } = interests(p, T)
+    expect(likes.map((i) => i.feature)).toContain(`cat:${item.category.slug}`)
+    expect(dislikes.map((i) => i.feature)).toEqual([`brand:${(pool[1] as FeedItemDto).brand.toLowerCase()}`])
+    expect(interests(forgetFeature(p, dislikes[0]!.feature), T).dislikes).toEqual([])
+
+    // «Задорого» — одна позначка «від N ₴», і скасовується одним дотиком
+    const pricey = applySignal(emptyProfile(), pool.find((i) => i.bestPrice === 8000) as FeedItemDto, 'not_interested', index, T, 'price')
+    const priceChips = interests(pricey, T).dislikes
+    expect(priceChips.map((i) => i.label)).toEqual([`від ${formatPrice(4000)}`])
+    expect(interests(forgetFeature(pricey, priceChips[0]!.feature), T).dislikes).toEqual([])
+
+    const added = setInterest(emptyProfile(), 'cat:feny', 'Фени', true, T)
+    expect(interests(added, T).likes.map((i) => i.label)).toEqual(['Фени'])
+  })
+
+  it('зберігається в браузері; профіль першої версії переводиться в докази', () => {
+    const p = applySignal(emptyProfile(), pool[0] as FeedItemDto, 'like', index, T)
+    saveProfile(p, T)
+    expect(loadProfile(T).liked).toEqual([1])
+    localStorage.setItem('znyzhky.reels.v1', JSON.stringify({ v: 1, cat: { feny: 2, prasky: -3 }, brand: {}, seen: {}, liked: [5], hidden: [6] }))
+    const old = loadProfile(T)
+    expect(old.v).toBe(2)
+    expect(affinity(old.ev['cat:feny'], T)).toBeGreaterThan(0)
+    expect(affinity(old.ev['cat:prasky'], T)).toBeLessThan(0)
+    expect(old.hidden).toEqual([6])
   })
 
   it('час на картці та свіже падіння ціни', () => {
