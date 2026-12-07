@@ -44,7 +44,7 @@ export function FeedCard({ item }: { item: FeedItemDto }) {
           <Sparkline values={item.sparkline} label="Найкраща ціна за 30 днів" />
           <div className="mt-1 flex justify-between text-xs text-ink-3">
             <span>30 днів</span>
-            <span>найкраща: {item.bestShop.name}</span>
+            <span>{item.bestShopsCount > 1 ? `така ціна в ${item.bestShopsCount} магазинах` : `найкраща: ${item.bestShop.name}`}</span>
           </div>
         </div>
       </div>

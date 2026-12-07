@@ -13,6 +13,7 @@ function deal(name: string, brand: string, category: string, price: number, pct:
     category: { slug: category, name: category },
     bestPrice: price,
     bestShop: { slug: 'alfa', name: 'Альфа' },
+    bestShopsCount: 1,
     bestUrl: null,
     basePrice,
     discountPercent: pct,

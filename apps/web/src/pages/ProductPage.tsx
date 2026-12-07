@@ -1,4 +1,4 @@
-import { formatPercent, formatPrice, formatRating, formatReviews, type DealDto, type ProductDetailResponse } from '@znyzhky/shared'
+import { formatPercent, formatPrice, formatRating, formatReviews, type DealDto, type OfferDto, type ProductDetailResponse } from '@znyzhky/shared'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeftIcon, CheckIcon, LinkIcon } from '../components/icons'
@@ -10,7 +10,16 @@ import { Rating } from '../components/Rating'
 import { ApiRequestError } from '../api/client'
 import { useFilters, useProduct } from '../lib/queries'
 
-function PriceBlock({ deal }: { deal: DealDto | null }) {
+/** Хто дає найкращу ціну: часто кілька магазинів мають ту саму, тоді називаємо всіх */
+function bestShopsText(deal: DealDto, offers: OfferDto[]): string {
+  const inStock = offers.filter((o) => o.inStock)
+  const best = inStock.filter((o) => o.isBest).map((o) => o.shop.name)
+  if (best.length <= 1) return `Найкраща пропозиція: ${best[0] ?? deal.bestShop.name}.`
+  const list = `${best.slice(0, -1).join(', ')} і ${best[best.length - 1] as string}`
+  return best.length === inStock.length ? `Ціна однакова в усіх магазинах, де товар є: ${list}.` : `Найкраща ціна однакова в ${best.length} магазинах: ${list}.`
+}
+
+function PriceBlock({ deal, offers }: { deal: DealDto | null; offers: OfferDto[] }) {
   if (!deal) {
     return (
       <div>
@@ -33,7 +42,7 @@ function PriceBlock({ deal }: { deal: DealDto | null }) {
             Типова ціна ринку за 60 днів: <span className="tabular">{formatPrice(deal.basePrice)}</span>.{' '}
           </>
         )}
-        Найкраща пропозиція: {deal.bestShop.name}.
+        {bestShopsText(deal, offers)}
       </p>
     </div>
   )
@@ -105,7 +114,7 @@ function ProductBody({ product, shopOrder, dataDay }: { product: ProductDetailRe
             </div>
           </div>
 
-          <PriceBlock deal={deal} />
+          <PriceBlock deal={deal} offers={product.offers} />
           <div>
             <ShareButton />
           </div>

@@ -40,7 +40,9 @@ export async function getProductDetail(prisma: PrismaClient, id: number, ctx?: P
       })
     : []
 
-  const bestShopId = product.deal?.bestShopId
+  // Найкраща ціна позначається в усіх магазинах, що її дають: часто це кілька магазинів з однаковою ціною
+  const inStockPrices = product.offers.filter((o) => o.inStock).map((o) => o.price)
+  const bestPrice = inStockPrices.length ? Math.min(...inStockPrices) : null
 
   const offers: OfferDto[] = product.offers
     .map((o) => {
@@ -52,7 +54,7 @@ export async function getProductDetail(prisma: PrismaClient, id: number, ctx?: P
         url: o.url,
         title: offerTitle(o.rawData),
         oldPrice: claimedOldPrice(o.rawData),
-        isBest: o.shopId === bestShopId && o.inStock,
+        isBest: o.inStock && o.price === bestPrice,
         lastSeenAt: o.lastSeenAt.toISOString(),
       }
     })

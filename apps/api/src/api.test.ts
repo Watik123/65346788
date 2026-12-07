@@ -280,6 +280,23 @@ describe('GET /api/products/:id', () => {
     expect(shops[0]?.points.length).toBeGreaterThan(80)
   })
 
+  it('однакова найкраща ціна в кількох магазинах: позначені всі, картка стрічки каже скільки', async () => {
+    const id = await productIdByModel('QE55Q80DAUXUA')
+    const before = (await get<ProductDetailResponse>(`/api/products/${id}`)).body
+    const bestPrice = before.deal?.bestPrice as number
+    expect((await feed('?limit=60')).items.find((i) => i.id === id)?.bestShopsCount).toBe(1)
+    const second = before.offers.find((o) => o.inStock && !o.isBest)
+    const offer = await prisma.offer.findFirstOrThrow({ where: { productId: id, shop: { slug: second?.shop.slug } } })
+    await prisma.offer.update({ where: { id: offer.id }, data: { price: bestPrice } })
+    try {
+      const { body } = await get<ProductDetailResponse>(`/api/products/${id}`)
+      expect(body.offers.filter((o) => o.isBest).map((o) => o.shop.slug).sort()).toEqual([before.offers[0]?.shop.slug, second?.shop.slug].sort())
+      expect((await feed('?limit=60')).items.find((i) => i.id === id)?.bestShopsCount).toBe(2)
+    } finally {
+      await prisma.offer.update({ where: { id: offer.id }, data: { price: offer.price } })
+    }
+  })
+
   it('фейкова знижка: статус fake, причини негативні, видно закреслену ціну магазину', async () => {
     const id = await productIdByModel('UE50DU7100UXUA')
     const { body } = await get<ProductDetailResponse>(`/api/products/${id}`)

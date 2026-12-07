@@ -23,11 +23,22 @@ function shopColor(slug: string, order: string[]): string {
   return i >= 0 && i < 9 ? `var(--c-shop-${i + 1})` : 'var(--ink-3)'
 }
 
-/** Округлення меж осі до «круглих» значень, щоб підписи не були безладними */
-function niceDomain(min: number, max: number): [number, number] {
-  const span = Math.max(max - min, max * 0.04)
-  const step = span > 20_000 ? 5000 : span > 8000 ? 2000 : span > 3000 ? 1000 : span > 1200 ? 500 : span > 400 ? 200 : 100
-  return [Math.floor((min - span * 0.08) / step) * step, Math.ceil((max + span * 0.08) / step) * step]
+const NICE_STEPS = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10_000, 20_000, 25_000, 50_000, 100_000]
+
+/**
+ * Межі й поділки осі цін: круглі значення з однаковим кроком (5 000, 5 500, 6 000…), не більше шести.
+ * Без явних поділок бібліотека ділить вісь на рівні частини й підписує 5 650, 6 300, 6 950.
+ */
+export function niceAxis(min: number, max: number): { domain: [number, number]; ticks: number[] } {
+  const span = Math.max(max - min, max * 0.04, 1)
+  const lo = min - span * 0.08
+  const hi = max + span * 0.08
+  const step = NICE_STEPS.find((s) => Math.ceil(hi / s) - Math.floor(lo / s) <= 5) ?? (NICE_STEPS[NICE_STEPS.length - 1] as number)
+  const from = Math.max(0, Math.floor(lo / step) * step)
+  const to = Math.ceil(hi / step) * step
+  const ticks: number[] = []
+  for (let v = from; v <= to; v += step) ticks.push(v)
+  return { domain: [from, to], ticks }
 }
 
 interface TipProps {
@@ -101,7 +112,7 @@ export function PriceHistoryChart({ product, shopOrder, dataDay }: Props) {
     }
   }
   if (basePrice !== null) values.push(basePrice)
-  const [yMin, yMax] = niceDomain(Math.min(...values), Math.max(...values))
+  const yAxis = niceAxis(Math.min(...values), Math.max(...values))
 
   const names = new Map<string, string>([['market', 'Найкраща ціна'], ...visible.map((s): [string, string] => [s.slug, s.name])])
   const lo = Math.min(...data.map((r) => r['market'] as number).filter((v) => typeof v === 'number'))
@@ -174,13 +185,13 @@ export function PriceHistoryChart({ product, shopOrder, dataDay }: Props) {
               tickMargin={8}
             />
             <YAxis
-              domain={[yMin, yMax]}
+              domain={yAxis.domain}
+              ticks={yAxis.ticks}
               tickFormatter={(v: number) => formatNumber(v)}
               tick={{ fill: 'var(--ink-3)', fontSize: 12 }}
               tickLine={false}
               axisLine={false}
               width={58}
-              tickCount={5}
             />
             <Tooltip
               content={<ChartTooltip names={names} />}

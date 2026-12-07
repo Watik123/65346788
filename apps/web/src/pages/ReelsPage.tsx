@@ -134,7 +134,10 @@ function Slide({ item, index, liked, near, onSignal, onNotInterested }: SlidePro
             <span className="tabular text-3xl font-extrabold tracking-tight text-ink">{formatPrice(item.bestPrice)}</span>
             <span className="tabular text-sm font-semibold text-accent">економія {formatPrice(item.discountAmount)}</span>
           </p>
-          <p className="tabular text-sm text-ink-3">зазвичай {formatPrice(item.basePrice)}</p>
+          <p className="tabular text-sm text-ink-3">
+            зазвичай {formatPrice(item.basePrice)}
+            {item.bestShopsCount > 1 && ` · така ціна в ${item.bestShopsCount} магазинах`}
+          </p>
           <Sparkline values={item.sparkline} label="Найкраща ціна за 30 днів" className="mt-2 h-9 w-full max-w-60" />
         </div>
 

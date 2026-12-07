@@ -3,6 +3,9 @@ import { ExternalIcon, StarIcon } from './icons'
 
 /** Пропозиції всіх магазинів: від найдешевшої. На телефоні кожна це окрема картка, на ширших екранах таблиця. */
 export function OffersList({ offers, dataDay }: { offers: OfferDto[]; dataDay?: string | null }) {
+  // Якщо всі магазини в наявності мають ту саму ціну, позначка «Найкраща» на кожному рядку нічого не каже
+  const inStock = offers.filter((o) => o.inStock)
+  const allSame = inStock.length > 1 && inStock.every((o) => o.isBest)
   const cols = 'md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto]'
   return (
     <div>
@@ -33,7 +36,7 @@ export function OffersList({ offers, dataDay }: { offers: OfferDto[]; dataDay?: 
 
             <div className="min-w-0 text-right md:text-left">
               <p className={`tabular text-lg font-bold ${o.inStock ? 'text-ink' : 'text-ink-3'}`}>{formatPrice(o.price)}</p>
-              {o.isBest && <span className="mt-0.5 inline-block rounded-full bg-accent-weak px-2 py-0.5 text-xs font-semibold text-accent">Найкраща ціна</span>}
+              {o.isBest && !allSame && <span className="mt-0.5 inline-block rounded-full bg-accent-weak px-2 py-0.5 text-xs font-semibold text-accent">Найкраща ціна</span>}
             </div>
 
             <div className="tabular text-sm text-ink-3">

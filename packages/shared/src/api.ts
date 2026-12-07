@@ -50,6 +50,8 @@ export interface FeedItemDto {
   category: CategoryRefDto
   bestPrice: number
   bestShop: ShopRefDto
+  /** Скільки магазинів зараз продають за найкращою ціною (bestShop — один із них), щонайменше 1 */
+  bestShopsCount: number
   /** Сторінка товару в магазині з найкращою ціною */
   bestUrl: string | null
   /** Типова ціна ринку, з якою порівнювали */

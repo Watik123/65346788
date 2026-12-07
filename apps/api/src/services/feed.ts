@@ -66,8 +66,17 @@ export async function getFeed(prisma: PrismaClient, q: FeedQuery): Promise<FeedR
   ])
 
   const sparklines = endDay ? await loadSparklines(prisma, rows.map((r) => r.productId), endDay) : new Map<number, number[]>()
-  const offers = await prisma.offer.findMany({ where: { productId: { in: rows.map((r) => r.productId) } }, select: { productId: true, shopId: true, url: true } })
+  const offers = await prisma.offer.findMany({
+    where: { productId: { in: rows.map((r) => r.productId) } },
+    select: { productId: true, shopId: true, url: true, price: true, inStock: true, shop: { select: { isActive: true } } },
+  })
   const urls = new Map(offers.map((o) => [`${o.productId}|${o.shopId}`, o.url]))
+  const bestPrices = new Map(rows.map((r) => [r.productId, r.bestPrice]))
+  // Скільки магазинів у наявності мають ту саму найкращу ціну: часто це кілька магазинів, а не один
+  const tied = new Map<number, number>()
+  for (const o of offers) {
+    if (o.inStock && o.shop.isActive && o.price === bestPrices.get(o.productId)) tied.set(o.productId, (tied.get(o.productId) ?? 0) + 1)
+  }
 
   const items: FeedItemDto[] = rows.map((r) => {
     const shop = shops.get(r.bestShopId)
@@ -79,6 +88,7 @@ export async function getFeed(prisma: PrismaClient, q: FeedQuery): Promise<FeedR
       category: r.product.category,
       bestPrice: r.bestPrice,
       bestShop: { slug: shop?.slug ?? '', name: shop?.name ?? '' },
+      bestShopsCount: Math.max(1, tied.get(r.productId) ?? 0),
       bestUrl: urls.get(`${r.productId}|${r.bestShopId}`) ?? null,
       basePrice: r.basePrice ?? r.bestPrice,
       discountPercent: r.discountPercent,
