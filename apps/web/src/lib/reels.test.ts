@@ -4,6 +4,7 @@ import { makeItem } from '../test/fixtures'
 import {
   affinity,
   applySignal,
+  budgetBelow,
   buildReelsIndex,
   dwellSignal,
   emptyProfile,
@@ -108,13 +109,18 @@ describe('стрічка «Для вас»: смак глядача з бага�
     expect(count(byShop, (i) => i.bestShop.slug === item.bestShop.slug)).toBe(0)
   })
 
-  it('«Задорого» прибирає цю цінову смугу й дорожчі, дешевші лишаються', () => {
+  it('межа ціни: дорожчого немає зовсім; «Задорого» ставить межу нижче ціни товару', () => {
+    const capped = pickNext(pool, ctx({ profile: { ...emptyProfile(), maxPrice: 5000 } }), 60)
+    expect(capped.length).toBeGreaterThan(30)
+    expect(capped.every((i) => i.bestPrice <= 5000)).toBe(true)
+
     const pricey = pool.find((i) => i.bestPrice === 18000) as FeedItemDto
     const p = applySignal(emptyProfile(), pricey, 'not_interested', index, T, 'price')
-    const picked = pickNext(pool, ctx({ profile: p }), 40)
-    const before = pickNext(pool, ctx(), 40)
-    expect(count(picked, (i) => i.bestPrice >= 18000)).toBeLessThan(count(before, (i) => i.bestPrice >= 18000))
-    expect(count(picked, (i) => i.bestPrice < 18000)).toBeGreaterThan(20)
+    expect(p.maxPrice).toBe(10_000)
+    expect(pickNext(pool, ctx({ profile: p }), 60).every((i) => i.bestPrice <= 10_000)).toBe(true)
+    // Межа лише знижується: «задорого» на дешевшому товарі не піднімає її
+    expect(applySignal(p, pool.find((i) => i.bestPrice === 40000) as FeedItemDto, 'not_interested', index, T, 'price').maxPrice).toBe(10_000)
+    expect(budgetBelow(399)).toBeNull()
   })
 
   it('«Цікаво» піднімає бренд і категорію, а сусідні цінові смуги теж трохи', () => {
@@ -165,8 +171,8 @@ describe('стрічка «Для вас»: налаштування й збер
     expect(dislikes.map((i) => i.feature)).toEqual([`brand:${(pool[1] as FeedItemDto).brand.toLowerCase()}`])
     expect(interests(forgetFeature(p, dislikes[0]!.feature), T).dislikes).toEqual([])
 
-    // «Задорого» — одна позначка «від N ₴», і скасовується одним дотиком
-    const pricey = applySignal(emptyProfile(), pool.find((i) => i.bestPrice === 8000) as FeedItemDto, 'not_interested', index, T, 'price')
+    // Кілька відкинутих цінових смуг аж до найдорожчої — одна позначка «від N ₴», скасовується одним дотиком
+    const pricey: ReelsProfile = { ...emptyProfile(), ev: { 'price:3': [0, 4, T], 'price:4': [0, 4, T], 'price:5': [0, 4, T], 'price:6': [0, 4, T] } }
     const priceChips = interests(pricey, T).dislikes
     expect(priceChips.map((i) => i.label)).toEqual([`від ${formatPrice(4000)}`])
     expect(interests(forgetFeature(pricey, priceChips[0]!.feature), T).dislikes).toEqual([])
@@ -188,7 +194,8 @@ describe('стрічка «Для вас»: налаштування й збер
   })
 
   it('час на картці та свіже падіння ціни', () => {
-    expect(dwellSignal(500)).toBe('quick_skip')
+    expect(dwellSignal(300)).toBe('flick')
+    expect(dwellSignal(900)).toBe('quick_skip')
     expect(dwellSignal(2000)).toBeNull()
     expect(dwellSignal(5000)).toBe('dwell')
     expect(dwellSignal(12000)).toBe('long_dwell')

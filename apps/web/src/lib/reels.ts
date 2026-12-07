@@ -198,7 +198,23 @@ export interface ReelsProfile {
   hidden: number[]
   /** Уже бачив підказку «гортайте» */
   hinted?: boolean
+  /** Найвища ціна, яку глядач хоче бачити (сам обрав); null чи немає — будь-яка */
+  maxPrice?: number | null
+  /** Уже бачив знайомство (ціна й категорії) при першому відкритті */
+  onboarded?: boolean
 }
+
+/** Межі ціни на вибір: «до 1 000 ₴» і так далі */
+export const BUDGET_PRESETS = [1000, 3000, 5000, 10_000, 25_000, 50_000] as const
+
+/** Найбільша з меж, нижча за ціну товару: «задорого» для товару за 18 000 ₴ — це «до 10 000 ₴» */
+export function budgetBelow(price: number): number | null {
+  const below = BUDGET_PRESETS.filter((b) => b < price)
+  return below.length ? (below[below.length - 1] as number) : null
+}
+
+/** Чи вкладається товар у межу ціни глядача */
+export const withinBudget = (item: Pick<FeedItemDto, 'bestPrice'>, p: Pick<ReelsProfile, 'maxPrice'>) => !p.maxPrice || item.bestPrice <= p.maxPrice
 
 export const emptyProfile = (): ReelsProfile => ({ v: 2, ev: {}, labels: {}, seen: {}, liked: [], hidden: [] })
 
@@ -268,14 +284,16 @@ export function affinity(e: Evidence | undefined, today: number): number {
 }
 
 /** Що глядач зробив з карткою */
-export type ReelSignal = 'quick_skip' | 'dwell' | 'long_dwell' | 'like' | 'unlike' | 'not_interested' | 'open'
+export type ReelSignal = 'flick' | 'quick_skip' | 'dwell' | 'long_dwell' | 'like' | 'unlike' | 'not_interested' | 'open'
 
 /** Чому «Не цікаво»; null — без пояснення */
 export type NotInterestedReason = 'category' | 'brand' | 'price' | 'shop' | 'item' | null
 
 /** Скільки доказу «за» (додатне) чи «проти» (від'ємне) дає дія, для кожної ознаки товару */
 const SIGNAL_EVIDENCE: Record<Exclude<ReelSignal, 'not_interested'>, number> = {
-  quick_skip: -0.3,
+  // Перегорнув, не встигнувши роздивитись: картка явно не зачепила
+  flick: -0.6,
+  quick_skip: -0.35,
   dwell: 0.4,
   long_dwell: 0.9,
   open: 1.5,
@@ -315,12 +333,9 @@ export function applySignal(p: ReelsProfile, item: FeedItemDto, signal: ReelSign
         for (const f of named('shop')) addEvidence(ev, f, -5, today)
         break
       case 'price': {
-        // Задорого: ця смуга й усі дорожчі
-        const band = priceBand(item.bestPrice)
-        for (let b = band; b <= PRICE_BANDS.length; b++) {
-          addEvidence(ev, `price:${b}`, b === band ? -4 : -3, today)
-          labels[`price:${b}`] = priceBandLabel(b)
-        }
+        // Задорого: глядач отримує явну межу ціни, яку бачить угорі стрічки й може змінити
+        const limit = budgetBelow(item.bestPrice)
+        if (limit !== null) next.maxPrice = p.maxPrice ? Math.min(p.maxPrice, limit) : limit
         break
       }
       case 'item':
@@ -357,7 +372,7 @@ export function applySignal(p: ReelsProfile, item: FeedItemDto, signal: ReelSign
 /** Глядач сам додав чи прибрав інтерес (панель налаштувань) */
 export function setInterest(p: ReelsProfile, feature: string, label: string, on: boolean, today = dayNumber()): ReelsProfile {
   const ev = { ...p.ev }
-  if (on) ev[feature] = [4, 0, today]
+  if (on) ev[feature] = [6, 0, today]
   else delete ev[feature]
   return { ...p, ev, labels: { ...p.labels, [feature]: label } }
 }
@@ -412,6 +427,7 @@ export function interests(p: ReelsProfile, today = dayNumber()): { likes: Intere
 
 /** Як довго глядач дивився на картку → сигнал (або нічого, якщо час нейтральний) */
 export function dwellSignal(ms: number): ReelSignal | null {
+  if (ms < 600) return 'flick'
   if (ms < 1200) return 'quick_skip'
   if (ms >= 9000) return 'long_dwell'
   if (ms >= 3500) return 'dwell'
@@ -594,7 +610,7 @@ export function pickNext(pool: readonly FeedItemDto[], ctx: PickContext, count: 
     let best: FeedItemDto | null = null
     let bestScore = -Infinity
     for (const item of pool) {
-      if (used.has(item.id) || hidden.has(item.id)) continue
+      if (used.has(item.id) || hidden.has(item.id) || !withinBudget(item, ctx.profile)) continue
       const cat = item.category.slug
       if (lastCats.has(cat)) continue
       const keys = keysOf(item)
@@ -634,7 +650,7 @@ export function pickNext(pool: readonly FeedItemDto[], ctx: PickContext, count: 
       }
     }
     // Обмеження різноманіття вичерпали пул: беремо будь-яку непоказану знижку, крім відкинутого
-    best ??= pool.find((i) => !used.has(i.id) && !hidden.has(i.id) && !featuresOf(i).some((f) => blocked.has(f))) ?? null
+    best ??= pool.find((i) => !used.has(i.id) && !hidden.has(i.id) && withinBudget(i, ctx.profile) && !featuresOf(i).some((f) => blocked.has(f))) ?? null
     if (!best) break
     used.add(best.id)
     shown.push(best)

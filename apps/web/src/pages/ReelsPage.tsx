@@ -7,7 +7,8 @@ import { Sheet } from '../components/Sheet'
 import { Sparkline } from '../components/Sparkline'
 import {
   applySignal,
-  bandFloor,
+  BUDGET_PRESETS,
+  budgetBelow,
   buildReelsIndex,
   dayNumber,
   dwellSignal,
@@ -16,10 +17,9 @@ import {
   interests,
   isFreshDrop,
   isLowest,
+  withinBudget,
   loadProfile,
   pickNext,
-  priceBand,
-  priceBandLabel,
   saveProfile,
   seededRandom,
   setInterest,
@@ -188,7 +188,8 @@ function WhySheet({ item, onPick }: { item: FeedItemDto | null; onPick: (reason:
     { reason: 'category', label: `Не цікавлять ${item.category.name.toLowerCase()}`, hint: 'більше не показувати категорію' },
     { reason: 'brand', label: `Не люблю ${item.brand}`, hint: 'більше не показувати бренд' },
     // Для найдешевшої смуги «задорого» прибрало б усе
-    ...(priceBand(item.bestPrice) > 0 ? [{ reason: 'price' as const, label: 'Задорого для мене', hint: `менше товарів від ${formatPrice(bandFloor(priceBand(item.bestPrice)))}` }] : []),
+    // Межа ціни нижча за цей товар; для найдешевших «задорого» не пропонуємо
+    ...(budgetBelow(item.bestPrice) !== null ? [{ reason: 'price' as const, label: 'Задорого для мене', hint: `показувати лише до ${formatPrice(budgetBelow(item.bestPrice) as number)}` }] : []),
     { reason: 'shop', label: `Не купую в ${item.bestShop.name}`, hint: 'знижки цього магазину не показувати' },
   ]
   return (
@@ -232,6 +233,162 @@ function InterestChip({ i, onRemove }: { i: Interest; onRemove: () => void }) {
   )
 }
 
+const chipClass = (active: boolean) =>
+  `tabular inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors ${active ? 'border-transparent bg-accent text-accent-ink' : 'border-line bg-surface text-ink hover:border-ink-3'}`
+
+/** «До якої ціни показувати?»: готові межі з кількістю знижок у кожній і своє число */
+function BudgetPicker({ value, pool, onChange }: { value: number | null; pool: FeedItemDto[]; onChange: (max: number | null) => void }) {
+  const [own, setOwn] = useState(value && !BUDGET_PRESETS.includes(value as (typeof BUDGET_PRESETS)[number]) ? String(value) : '')
+  const countUpTo = (max: number | null) => (max ? pool.filter((i) => i.bestPrice <= max).length : pool.length)
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="flex flex-wrap gap-2">
+        {BUDGET_PRESETS.map((b) => (
+          <li key={b}>
+            <button type="button" aria-pressed={value === b} onClick={() => onChange(b)} className={chipClass(value === b)}>
+              {value === b && <CheckIcon size={14} />}
+              до {formatPrice(b)}
+              <span className={value === b ? 'opacity-80' : 'text-ink-3'}>· {countUpTo(b)}</span>
+            </button>
+          </li>
+        ))}
+        <li>
+          <button type="button" aria-pressed={!value} onClick={() => onChange(null)} className={chipClass(!value)}>
+            {!value && <CheckIcon size={14} />}
+            Будь-яка ціна
+          </button>
+        </li>
+      </ul>
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const n = Number(own.replace(/\D/g, ''))
+          if (n >= 100) onChange(n)
+        }}
+      >
+        <label htmlFor="own-budget" className="shrink-0 text-sm text-ink-2">
+          Своя межа, ₴
+        </label>
+        <input
+          id="own-budget"
+          inputMode="numeric"
+          autoComplete="off"
+          value={own}
+          onChange={(e) => setOwn(e.target.value.replace(/[^\d\s]/g, ''))}
+          placeholder="напр. 7000"
+          className="tabular h-10 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm text-ink outline-none focus:border-ink-3"
+        />
+        <button type="submit" className="h-10 shrink-0 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-ink-3">
+          OK
+        </button>
+      </form>
+      <p className="text-xs text-ink-3">Дорожчих знижок у стрічці не буде зовсім. Число біля межі — скільки знижок у неї вкладається сьогодні.</p>
+    </div>
+  )
+}
+
+function BudgetSheet({ open, value, pool, onChange, onClose }: { open: boolean; value: number | null; pool: FeedItemDto[]; onChange: (max: number | null) => void; onClose: () => void }) {
+  return (
+    <Sheet
+      open={open}
+      title="До якої ціни показувати?"
+      onClose={onClose}
+      footer={
+        <button type="button" onClick={onClose} className="min-h-11 w-full rounded-full bg-accent text-sm font-bold text-accent-ink">
+          Готово
+        </button>
+      }
+    >
+      <BudgetPicker
+        value={value}
+        pool={pool}
+        onChange={(max) => {
+          onChange(max)
+          onClose()
+        }}
+      />
+    </Sheet>
+  )
+}
+
+/** Перше відкриття: межа ціни й цікаві категорії, щоб стрічка одразу була «своя». Можна пропустити */
+function WelcomeSheet({ pool, onDone }: { pool: FeedItemDto[]; onDone: (max: number | null, cats: { slug: string; name: string }[]) => void }) {
+  const [step, setStep] = useState(0)
+  const [max, setMax] = useState<number | null>(null)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const categories = useMemo(() => {
+    const m = new Map<string, { slug: string; name: string; count: number }>()
+    for (const i of pool) {
+      if (max && i.bestPrice > max) continue
+      const c = m.get(i.category.slug) ?? { slug: i.category.slug, name: i.category.name, count: 0 }
+      c.count++
+      m.set(i.category.slug, c)
+    }
+    return [...m.values()].sort((a, b) => b.count - a.count)
+  }, [pool, max])
+  const finish = () => onDone(max, categories.filter((c) => picked.has(c.slug)))
+  return (
+    <Sheet
+      open
+      title={step === 0 ? 'До якої ціни показувати знижки?' : 'Що вам цікаво?'}
+      onClose={() => onDone(null, [])}
+      footer={
+        <div className="flex gap-2">
+          <button type="button" onClick={() => (step === 0 ? onDone(null, []) : finish())} className="min-h-11 flex-1 rounded-full border border-line text-sm font-semibold text-ink hover:border-ink-3">
+            Пропустити
+          </button>
+          <button type="button" onClick={() => (step === 0 ? setStep(1) : finish())} className="min-h-11 flex-1 rounded-full bg-accent text-sm font-bold text-accent-ink">
+            {step === 0 ? 'Далі' : picked.size ? 'Показати знижки' : 'Показати все'}
+          </button>
+        </div>
+      }
+    >
+      {step === 0 ? (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-ink-2">Налаштуємо стрічку під вас. Усе можна змінити будь-коли кнопками вгорі.</p>
+          <BudgetPicker
+            value={max}
+            pool={pool}
+            onChange={(m) => {
+              setMax(m)
+              setStep(1)
+            }}
+          />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-ink-2">Виберіть кілька категорій: їх буде більше. Решту теж іноді показуватимемо, раптом там щось вартісне.</p>
+          <ul className="flex flex-wrap gap-2">
+            {categories.map((c) => {
+              const on = picked.has(c.slug)
+              return (
+                <li key={c.slug}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      const next = new Set(picked)
+                      if (on) next.delete(c.slug)
+                      else next.add(c.slug)
+                      setPicked(next)
+                    }}
+                    className={chipClass(on)}
+                  >
+                    {on && <CheckIcon size={14} />}
+                    {c.name}
+                    <span className={on ? 'opacity-80' : 'text-ink-3'}>· {c.count}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
 /** Що стрічка дізналась про глядача; тут же можна скасувати будь-що або додати інтереси самому */
 function SettingsSheet({ open, profile, pool, today, onChange, onClose }: { open: boolean; profile: ReelsProfile; pool: FeedItemDto[]; today: number; onChange: (p: ReelsProfile) => void; onClose: () => void }) {
   const { likes, dislikes } = interests(profile, today)
@@ -244,7 +401,6 @@ function SettingsSheet({ open, profile, pool, today, onChange, onClose }: { open
     }
     return [...m.values()].sort((a, b) => b.count - a.count)
   }, [pool])
-  const bands = [0, 1, 2, 3, 4, 5, 6]
   const on = (feature: string) => (profile.ev[feature]?.[0] ?? 0) > (profile.ev[feature]?.[1] ?? 0) + 1
 
   return (
@@ -254,7 +410,7 @@ function SettingsSheet({ open, profile, pool, today, onChange, onClose }: { open
       onClose={onClose}
       footer={
         <div className="flex gap-2">
-          <button type="button" onClick={() => onChange({ ...emptyProfile(), seen: profile.seen, hinted: true })} className="min-h-11 flex-1 rounded-full border border-line text-sm font-semibold text-ink hover:border-ink-3">
+          <button type="button" onClick={() => onChange({ ...emptyProfile(), seen: profile.seen, hinted: true, onboarded: true })} className="min-h-11 flex-1 rounded-full border border-line text-sm font-semibold text-ink hover:border-ink-3">
             Почати з нуля
           </button>
           <button type="button" onClick={onClose} className="min-h-11 flex-1 rounded-full bg-accent text-sm font-bold text-accent-ink">
@@ -305,21 +461,8 @@ function SettingsSheet({ open, profile, pool, today, onChange, onClose }: { open
           </ul>
         </section>
         <section>
-          <h3 className="mb-2 font-bold text-ink">Комфортна ціна</h3>
-          <ul className="flex flex-wrap gap-2">
-            {bands.map((b) => {
-              const f = `price:${b}`
-              const active = on(f)
-              return (
-                <li key={b}>
-                  <button type="button" aria-pressed={active} onClick={() => onChange(setInterest(profile, f, priceBandLabel(b), !active, today))} className={`tabular inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 font-medium transition-colors ${active ? 'border-transparent bg-accent text-accent-ink' : 'border-line bg-surface text-ink hover:border-ink-3'}`}>
-                    {active && <CheckIcon size={14} />}
-                    {priceBandLabel(b)}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+          <h3 className="mb-2 font-bold text-ink">До якої ціни показувати</h3>
+          <BudgetPicker value={profile.maxPrice ?? null} pool={pool} onChange={(max) => onChange({ ...profile, maxPrice: max })} />
         </section>
       </div>
     </Sheet>
@@ -335,14 +478,20 @@ export function ReelsPage() {
   const [profile, setProfile] = useState(profileRef.current)
   const [items, setItems] = useState<FeedItemDto[]>([])
   const [active, setActive] = useState(0)
+  const activeRef = useRef(0)
+  activeRef.current = active
   const [ended, setEnded] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [hint, setHint] = useState(() => !profileRef.current.hinted)
   const [asking, setAsking] = useState<FeedItemDto | null>(null)
   const [settings, setSettings] = useState(false)
+  const [budgetOpen, setBudgetOpen] = useState(false)
+  const [welcome, setWelcome] = useState(() => !profileRef.current.onboarded && Object.keys(profileRef.current.ev).length === 0)
   const scroller = useRef<HTMLDivElement>(null)
   const random = useMemo(() => seededRandom(Date.now()), [])
   const enteredAt = useRef<{ index: number; at: number } | null>(null)
+  /** Після якої картки перебудувати підготовлене наперед (після скіпу, лайку тощо) */
+  const rebuildFrom = useRef<number | null>(null)
   /** На чому глядач затримався чи що вподобав у цьому перегляді: схоже піде вище */
   const engaged = useRef<FeedItemDto[]>([])
   const liked = useMemo(() => new Set(profile.liked), [profile])
@@ -387,6 +536,7 @@ export function ReelsPage() {
     (item: FeedItemDto, s: ReelSignal, reason: NotInterestedReason = null) => {
       if (!index) return
       update(applySignal(profileRef.current, item, s, index, today, reason))
+      if (s === 'like' || s === 'unlike') rebuildFrom.current = Math.max(rebuildFrom.current ?? 0, activeRef.current + 1)
       if (s === 'like' || s === 'open' || s === 'dwell' || s === 'long_dwell') engaged.current = [...engaged.current.filter((i) => i.id !== item.id), item].slice(-10)
       if (s === 'unlike' || s === 'not_interested' || s === 'quick_skip') engaged.current = engaged.current.filter((i) => i.id !== item.id)
     },
@@ -411,7 +561,7 @@ export function ReelsPage() {
         item: 'Зрозуміло, цей товар більше не покажемо',
         category: `Більше не показуємо: ${item.category.name.toLowerCase()}`,
         brand: `Більше не показуємо ${item.brand}`,
-        price: `Менше товарів від ${formatPrice(bandFloor(priceBand(item.bestPrice)))}`,
+        price: `Тепер показуємо до ${formatPrice(profileRef.current.maxPrice ?? 0)}; змінити можна вгорі`,
         shop: `Більше не показуємо знижки ${item.bestShop.name}`,
       }
       setToast(reason ? (what[reason] ?? null) : `Покажемо менше схожого`)
@@ -454,7 +604,11 @@ export function ReelsPage() {
     if (prev) {
       const left = items[prev.index]
       const s = left ? dwellSignal(Date.now() - prev.at) : null
-      if (left && s) signal(left, s)
+      if (left && s) {
+        signal(left, s)
+        // Відповідь глядача одразу враховується: картки після наступної перебираються заново
+        rebuildFrom.current = active + 1
+      }
     }
     enteredAt.current = { index: active, at: Date.now() }
     update({ ...profileRef.current, seen: { ...profileRef.current.seen, [String(item.id)]: today } })
@@ -464,10 +618,17 @@ export function ReelsPage() {
     }
   }, [active, items, signal, update, today, hint])
 
+  useEffect(() => {
+    const from = rebuildFrom.current
+    if (from === null || !pool || !index) return
+    rebuildFrom.current = null
+    if (items.length > from + 1) extend(items.slice(0, from + 1))
+  }, [active, items, pool, index, extend])
+
   // Клавіатура на комп'ютері: стрілки й «пробіл» гортають, L — «Цікаво»
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (asking || settings || e.target instanceof HTMLInputElement) return
+      if (asking || settings || budgetOpen || welcome || e.target instanceof HTMLInputElement) return
       if (e.key === 'ArrowDown' || e.key === 'j' || e.key === ' ') {
         e.preventDefault()
         goTo(active + 1)
@@ -480,7 +641,7 @@ export function ReelsPage() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [active, goTo, items, liked, signal, asking, settings])
+  }, [active, goTo, items, liked, signal, asking, settings, budgetOpen, welcome])
 
   const restart = () => {
     setEnded(false)
@@ -497,10 +658,14 @@ export function ReelsPage() {
           <ArrowLeftIcon size={18} />
           Знижки
         </Link>
-        <button type="button" onClick={() => setSettings(true)} className="pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface/85 pl-3 pr-4 text-sm font-semibold backdrop-blur hover:border-ink-3">
-          <FilterIcon size={18} />
-          Для вас
-        </button>
+        <div className="pointer-events-auto flex items-center gap-2">
+          <button type="button" onClick={() => setBudgetOpen(true)} aria-label="Межа ціни" className="tabular inline-flex h-10 items-center rounded-full border border-line bg-surface/85 px-4 text-sm font-semibold backdrop-blur hover:border-ink-3">
+            {profile.maxPrice ? `до ${formatPrice(profile.maxPrice)}` : 'Будь-яка ціна'}
+          </button>
+          <button type="button" onClick={() => setSettings(true)} aria-label="Налаштування стрічки" title="Налаштування стрічки" className="grid size-10 place-items-center rounded-full border border-line bg-surface/85 backdrop-blur hover:border-ink-3">
+            <FilterIcon size={18} />
+          </button>
+        </div>
       </header>
 
       {isLoading && <div className="grid h-full place-items-center text-ink-3">Підбираємо знижки…</div>}
@@ -552,6 +717,37 @@ export function ReelsPage() {
       )}
 
       <WhySheet item={asking} onPick={answerWhy} />
+      {pool && (
+        <BudgetSheet
+          open={budgetOpen}
+          value={profile.maxPrice ?? null}
+          pool={pool}
+          onChange={(max) => {
+            update({ ...profileRef.current, maxPrice: max })
+            setToast(max ? `Показуємо знижки до ${formatPrice(max)}` : 'Показуємо знижки за будь-яку ціну')
+          }}
+          onClose={() => {
+            setBudgetOpen(false)
+            rebuildAhead()
+          }}
+        />
+      )}
+      {pool && welcome && (
+        <WelcomeSheet
+          pool={pool}
+          onDone={(max, cats) => {
+            let p: ReelsProfile = { ...profileRef.current, maxPrice: max, onboarded: true }
+            for (const c of cats) p = setInterest(p, `cat:${c.slug}`, c.name, true, today)
+            update(p)
+            setWelcome(false)
+            // Стрічка ще не горталась: складаємо її заново під відповіді
+            enteredAt.current = null
+            setActive(0)
+            extend([])
+            scroller.current?.scrollTo({ top: 0 })
+          }}
+        />
+      )}
       {pool && (
         <SettingsSheet
           open={settings}
