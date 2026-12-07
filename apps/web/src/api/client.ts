@@ -13,6 +13,7 @@ import {
   type CompareItemDto,
   type CompareQueryParams,
   type CompareResponse,
+  type FeedItemDto,
   type FeedQueryParams,
   type FeedResponse,
   type FiltersResponse,
@@ -102,6 +103,16 @@ async function withImages(res: CatalogResponse): Promise<CatalogResponse> {
 }
 
 export const api = {
+  /** Усі справжні знижки одним списком (для стрічки «Для вас») */
+  deals: async (): Promise<FeedItemDto[]> => {
+    if (isStaticMode) return (await loadIndex()).feed
+    const items: FeedItemDto[] = []
+    for (let page = 1; ; page++) {
+      const res = await getJson<FeedResponse>(feedPath({ sort: 'score', page, limit: 60 }))
+      items.push(...res.items)
+      if (page >= res.pages) return items
+    }
+  },
   feed: async (q: FeedQueryParams): Promise<FeedResponse> => (isStaticMode ? staticFeed(await loadIndex(), q) : getJson(feedPath(q))),
 
   filters: async (): Promise<FiltersResponse> => (isStaticMode ? (await loadIndex()).filters : getJson('/api/filters')),

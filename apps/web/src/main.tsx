@@ -9,6 +9,7 @@ import { ComparePage } from './pages/ComparePage'
 import { FeedPage } from './pages/FeedPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProductPage } from './pages/ProductPage'
+import { ReelsPage } from './pages/ReelsPage'
 import { RejectedPage } from './pages/RejectedPage'
 import './styles/index.css'
 
@@ -28,6 +29,8 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     <QueryClientProvider client={queryClient}>
       <Router>
         <Routes>
+          {/* Стрічка «Для вас» на весь екран, без шапки сайту */}
+          <Route path="for-you" element={<ReelsPage />} />
           <Route element={<Layout />}>
             <Route index element={<FeedPage />} />
             <Route path="product/:id" element={<ProductPage />} />

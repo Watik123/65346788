@@ -18,6 +18,9 @@ export const useFeed = (filters: FeedFilters) => {
   })
 }
 
+/** Усі справжні знижки для стрічки «Для вас»: один файл, уже завантажений головною сторінкою */
+export const useDeals = () => useQuery({ queryKey: ['deals'], queryFn: api.deals, staleTime: 10 * 60_000 })
+
 export const useFilters = () => useQuery({ queryKey: ['filters'], queryFn: api.filters, staleTime: 5 * 60_000 })
 
 export const useRejected = () => useQuery({ queryKey: ['rejected'], queryFn: api.rejected })

@@ -64,6 +64,8 @@ export async function getFeed(prisma: PrismaClient, q: FeedQuery): Promise<FeedR
   ])
 
   const sparklines = endDay ? await loadSparklines(prisma, rows.map((r) => r.productId), endDay) : new Map<number, number[]>()
+  const offers = await prisma.offer.findMany({ where: { productId: { in: rows.map((r) => r.productId) } }, select: { productId: true, shopId: true, url: true } })
+  const urls = new Map(offers.map((o) => [`${o.productId}|${o.shopId}`, o.url]))
 
   const items: FeedItemDto[] = rows.map((r) => {
     const shop = shops.get(r.bestShopId)
@@ -75,6 +77,7 @@ export async function getFeed(prisma: PrismaClient, q: FeedQuery): Promise<FeedR
       category: r.product.category,
       bestPrice: r.bestPrice,
       bestShop: { slug: shop?.slug ?? '', name: shop?.name ?? '' },
+      bestUrl: urls.get(`${r.productId}|${r.bestShopId}`) ?? null,
       basePrice: r.basePrice ?? r.bestPrice,
       discountPercent: r.discountPercent,
       discountAmount: r.discountAmount,

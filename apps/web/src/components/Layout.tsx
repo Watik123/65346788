@@ -67,6 +67,9 @@ function Nav() {
       <NavLink to="/" end className={navClass}>
         Знижки
       </NavLink>
+      <NavLink to="/for-you" className={navClass}>
+        Для вас
+      </NavLink>
       <NavLink to="/catalog" className={navClass}>
         Каталог
       </NavLink>

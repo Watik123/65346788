@@ -18,6 +18,7 @@ export function makeItem(id: number, over: Partial<FeedItemDto> = {}): FeedItemD
     shopsCount: 6,
     score: 15.6,
     sparkline: [35999, 35999, 35999, 29399, 29399],
+    bestUrl: `https://shop.example/goods/${id}`,
     ...over,
   }
 }

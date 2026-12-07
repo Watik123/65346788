@@ -49,6 +49,8 @@ export interface FeedItemDto {
   category: CategoryRefDto
   bestPrice: number
   bestShop: ShopRefDto
+  /** Сторінка товару в магазині з найкращою ціною */
+  bestUrl: string | null
   /** Типова ціна ринку, з якою порівнювали */
   basePrice: number
   discountPercent: number
