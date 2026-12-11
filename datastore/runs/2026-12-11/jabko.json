@@ -1,0 +1,19 @@
+{
+  "shop": "jabko",
+  "date": "2026-12-11",
+  "startedAt": "2026-12-11T16:25:32.474Z",
+  "finishedAt": "2026-12-11T16:33:17.779Z",
+  "status": "completed",
+  "found": 3700,
+  "saved": 3700,
+  "skipped": 3073,
+  "skippedByReason": {
+    "missing_data": 164,
+    "not_new": 796,
+    "duplicate": 30,
+    "sold_out": 2083
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
+}

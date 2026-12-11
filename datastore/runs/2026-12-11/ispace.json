@@ -1,0 +1,17 @@
+{
+  "shop": "ispace",
+  "date": "2026-12-11",
+  "startedAt": "2026-12-11T16:25:37.465Z",
+  "finishedAt": "2026-12-11T16:26:04.278Z",
+  "status": "completed",
+  "found": 137,
+  "saved": 137,
+  "skipped": 133,
+  "skippedByReason": {
+    "sold_out": 130,
+    "duplicate": 3
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
+}
