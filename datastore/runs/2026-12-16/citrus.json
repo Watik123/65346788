@@ -1,0 +1,19 @@
+{
+  "shop": "citrus",
+  "date": "2026-12-16",
+  "startedAt": "2026-12-16T01:17:23.602Z",
+  "finishedAt": "2026-12-16T01:24:43.142Z",
+  "status": "completed",
+  "found": 5860,
+  "saved": 5860,
+  "skipped": 5058,
+  "skippedByReason": {
+    "not_new": 319,
+    "sold_out": 4734,
+    "duplicate": 4,
+    "no_price": 1
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
+}
