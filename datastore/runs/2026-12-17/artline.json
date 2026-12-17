@@ -1,0 +1,17 @@
+{
+  "shop": "artline",
+  "date": "2026-12-17",
+  "startedAt": "2026-12-17T07:19:09.409Z",
+  "finishedAt": "2026-12-17T07:20:16.013Z",
+  "status": "completed",
+  "found": 725,
+  "saved": 725,
+  "skipped": 382,
+  "skippedByReason": {
+    "sold_out": 378,
+    "not_new": 4
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
+}
