@@ -1,0 +1,17 @@
+{
+  "shop": "ktc",
+  "date": "2026-12-18",
+  "startedAt": "2026-12-18T06:36:08.633Z",
+  "finishedAt": "2026-12-18T06:39:44.049Z",
+  "status": "completed",
+  "found": 3712,
+  "saved": 3712,
+  "skipped": 709,
+  "skippedByReason": {
+    "not_new": 131,
+    "no_price": 578
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
+}
