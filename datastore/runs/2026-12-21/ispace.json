@@ -1,0 +1,50 @@
+{
+  "shop": "ispace",
+  "date": "2026-12-21",
+  "startedAt": "2026-12-21T07:16:36.683Z",
+  "finishedAt": "2026-12-21T07:22:44.113Z",
+  "status": "completed_with_errors",
+  "found": 0,
+  "saved": 0,
+  "skipped": 0,
+  "skippedByReason": {},
+  "errors": 7,
+  "note": null,
+  "errorList": [
+    {
+      "kind": "robots",
+      "url": "https://ispace.ua/category/iphone",
+      "message": "Сайт відмовив у доступі до robots.txt (HTTP 403): роботів там не чекають, збір не починаємо"
+    },
+    {
+      "kind": "robots",
+      "url": "https://ispace.ua/category/ipad",
+      "message": "Сайт відмовив у доступі до robots.txt (HTTP 403): роботів там не чекають, збір не починаємо"
+    },
+    {
+      "kind": "robots",
+      "url": "https://ispace.ua/category/apple-watch",
+      "message": "Сайт відмовив у доступі до robots.txt (HTTP 403): роботів там не чекають, збір не починаємо"
+    },
+    {
+      "kind": "robots",
+      "url": "https://ispace.ua/category/apple-watch",
+      "message": "Сайт відмовив у доступі до robots.txt (HTTP 403): роботів там не чекають, збір не починаємо"
+    },
+    {
+      "kind": "robots",
+      "url": "https://ispace.ua/category/airpods",
+      "message": "Сайт відмовив у доступі до robots.txt (HTTP 403): роботів там не чекають, збір не починаємо"
+    },
+    {
+      "kind": "robots",
+      "url": "https://ispace.ua/category/headsets",
+      "message": "Сайт відмовив у доступі до robots.txt (HTTP 403): роботів там не чекають, збір не починаємо"
+    },
+    {
+      "kind": "robots",
+      "url": "https://ispace.ua/category/headsets",
+      "message": "Сайт відмовив у доступі до robots.txt (HTTP 403): роботів там не чекають, збір не починаємо"
+    }
+  ]
+}
