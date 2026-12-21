@@ -134,7 +134,8 @@ export function FeedPage() {
       </section>
 
       <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-        <aside className="hidden w-64 shrink-0 lg:sticky lg:top-24 lg:block" aria-label="Фільтри">
+        {/* Панель вища за екран, тож має власну прокрутку: інакше, прилипнувши, вона не показала б нижніх категорій і магазинів */}
+        <aside className="-ml-2 hidden w-[17rem] shrink-0 px-2 pb-4 [scrollbar-width:thin] lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto" aria-label="Фільтри">
           <FilterPanel filters={filters} data={filterData.data} onChange={update} onReset={reset} activeCount={count} />
         </aside>
 
