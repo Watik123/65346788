@@ -50,6 +50,11 @@ function slugTail(url: string, name: string): string {
     .toUpperCase()
 }
 
+/** Адреса фото, яку браузер справді покаже: Foxtrot на місці фото часом має назву PDF-файлу («file_0_177….pdf») */
+export function usableImage(url: string | null | undefined): string | null {
+  return url && /^https:\/\//i.test(url) && !/\.pdf(?:[?#]|$)/i.test(url) ? url : null
+}
+
 export function normalizeRecord(shopSlug: string, p: ParsedProduct): ParsedProduct | null {
   let { name, brand, categorySlug, oldPrice, modelCode } = p
 

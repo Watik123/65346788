@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { canonicalBrand } from '../catalog/brands'
 import { REMOVED_CATEGORIES, ensureCategories, matchGroup } from '../catalog/categories'
-import { normalizeRecord } from '../catalog/normalize'
+import { normalizeRecord, usableImage } from '../catalog/normalize'
 import { recomputeDeals } from '../jobs/recompute-deals'
 import { DAY_MS, parseDay } from '../lib/dates'
 import { createPrisma } from '../lib/db'
@@ -68,7 +68,10 @@ interface OfferState extends ClusterItem {
   categoryDay: string
   lastSeen: string
   lastPrice: number
+  /** Найсвіжіша адреса фото: магазини перейменовують файли, і стара адреса перестає працювати */
   imageUrl: string | null
+  /** Відколи адреса фото не змінювалась */
+  imageSince: string
   rating: number | null
   reviewCount: number
   points: Map<string, { price: number; inStock: boolean; isPromo: boolean }>
@@ -85,6 +88,16 @@ function stableId(key: string, used: Set<number>): number {
   while (used.has(id)) id = (id % 2_000_000_000) + 1
   used.add(id)
   return id
+}
+
+/**
+ * Фото товару, що є в кількох магазинах: з магазину, де його бачили останнім (там адреса найімовірніше жива),
+ * а серед рівних — та адреса, що довше не змінювалась
+ */
+export function pickImage(members: Pick<OfferState, 'imageUrl' | 'imageSince' | 'lastSeen'>[]): string | null {
+  const withImage = members.filter((m) => m.imageUrl)
+  if (withImage.length === 0) return null
+  return withImage.reduce((a, b) => (b.lastSeen > a.lastSeen || (b.lastSeen === a.lastSeen && b.imageSince < a.imageSince) ? b : a)).imageUrl
 }
 
 function runStatus(root: string, date: string, shop: string): string | null {
@@ -147,6 +160,7 @@ export async function importDataStore(prisma: PrismaClient, root: string, opts: 
         fail('ingest', `Невідома категорія "${p.categorySlug}"`)
         continue
       }
+      const image = usableImage(p.imageUrl)
       const key = offerKey(f.shop, p.externalId)
       // Товар буває і в загальному розділі, і у вужчому: перелік розділів магазину йде від вужчих,
       // тож за день береться перший запис
@@ -174,7 +188,8 @@ export async function importDataStore(prisma: PrismaClient, root: string, opts: 
           categoryDay: f.date,
           lastSeen: f.date,
           lastPrice: p.price,
-          imageUrl: p.imageUrl,
+          imageUrl: image,
+          imageSince: f.date,
           rating: p.rating,
           reviewCount: p.reviewCount,
           points: new Map(),
@@ -190,7 +205,10 @@ export async function importDataStore(prisma: PrismaClient, root: string, opts: 
         o.group = matchGroup(p.categorySlug)
         o.lastSeen = f.date
         o.lastPrice = p.price
-        o.imageUrl ??= p.imageUrl
+        if (image && image !== o.imageUrl) {
+          o.imageUrl = image
+          o.imageSince = f.date
+        }
         if (p.reviewCount > o.reviewCount) {
           o.rating = p.rating
           o.reviewCount = p.reviewCount
@@ -286,7 +304,7 @@ export async function importDataStore(prisma: PrismaClient, root: string, opts: 
       modelCode: c.members.map((m) => m.fields.modelCode).find(Boolean) ?? null,
       ean,
       categoryId: categoryIds.get(latest.category) as number,
-      imageUrl: c.members.map((m) => m.imageUrl).find(Boolean) ?? null,
+      imageUrl: pickImage(c.members as OfferState[]),
       ratingAvg: reviewed.reviewCount > 0 ? reviewed.rating : null,
       reviewCount: reviewed.reviewCount,
       createdAt: now,

@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio'
 import type { AnyNode } from 'domhandler'
+import { usableImage } from '../catalog/normalize'
 import { parsePrice } from '../scraping/schema-org'
 import type { ListingParse, ListingRef, ListingScraper, ParseOutcome } from '../scraping/types'
 import { cleanUrl, intFrom, isNotNew, linkedPage, worthContinuing } from './listing-utils'
@@ -88,7 +89,7 @@ function cardToOutcome(card: cheerio.Cheerio<AnyNode>, ref: ListingRef): ParseOu
   const old = parsePrice(card.find('.price--old').first().text())
   const ratingValue = Number((card.find('.product-rate span').first().text() || '').replace(',', '.'))
   const reviews = intFrom(card.find('.product-reviews-text').first().text()) ?? 0
-  const image = card.find('.product-card__img img').first().attr('src') ?? card.find('meta[itemprop="thumbnailUrl"]').attr('content') ?? null
+  const image = usableImage(card.find('.product-card__img img').first().attr('src')) ?? usableImage(card.find('meta[itemprop="thumbnailUrl"]').attr('content'))
 
   return {
     kind: 'product',

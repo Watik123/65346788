@@ -1,5 +1,6 @@
 import type { PrismaClient } from '../generated/prisma/client'
 import { canonicalBrand } from '../catalog/brands'
+import { usableImage } from '../catalog/normalize'
 import { extractAttributes } from '../matching/attributes'
 import { CandidateIndex, type ProductFields } from '../matching/candidates'
 import { compareProducts, type MatchResult } from '../matching/compare'
@@ -132,7 +133,7 @@ export async function ingestProduct(
           modelCode: p.modelCode,
           ean: p.ean,
           categoryId,
-          imageUrl: p.imageUrl,
+          imageUrl: usableImage(p.imageUrl),
           ratingAvg: p.rating,
           reviewCount: p.reviewCount,
         },
@@ -152,7 +153,8 @@ export async function ingestProduct(
       fields = await tx.product.update({
         where: { id: productId },
         data: {
-          imageUrl: existing.imageUrl ?? p.imageUrl,
+          // Свіжа адреса краща за стару: магазини перейменовують файли фото
+          imageUrl: usableImage(p.imageUrl) ?? existing.imageUrl,
           ean: existing.ean ?? p.ean,
           modelCode: existing.modelCode ?? p.modelCode,
           ...(p.reviewCount > existing.reviewCount ? { ratingAvg: p.rating, reviewCount: p.reviewCount } : {}),

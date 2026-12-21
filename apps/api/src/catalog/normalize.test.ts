@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ParsedProduct } from '../scraping/types'
-import { brandFromName, normalizeRecord } from './normalize'
+import { brandFromName, normalizeRecord, usableImage } from './normalize'
 
 const p = (over: Partial<ParsedProduct>): ParsedProduct => ({
   externalId: '1',
@@ -18,6 +18,15 @@ const p = (over: Partial<ParsedProduct>): ParsedProduct => ({
   reviewCount: 0,
   raw: null,
   ...over,
+})
+
+describe('usableImage', () => {
+  it('пропускає лише те, що браузер покаже як фото', () => {
+    expect(usableImage('https://i.moyo.ua/img/1_200.jpg?17')).toBe('https://i.moyo.ua/img/1_200.jpg?17')
+    expect(usableImage('file_0_177_5257_0_0_5oBN05.pdf')).toBeNull()
+    expect(usableImage('https://files.example/x.pdf')).toBeNull()
+    expect(usableImage(null)).toBeNull()
+  })
 })
 
 describe('normalizeRecord', () => {

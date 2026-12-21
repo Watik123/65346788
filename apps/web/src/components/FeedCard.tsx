@@ -18,7 +18,7 @@ export function FeedCard({ item }: { item: FeedItemDto }) {
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="min-w-0">
           <p className="text-xs font-medium text-ink-3">{item.category.name}</p>
-          <h3 className="mt-0.5 line-clamp-2 min-h-[2.75rem] text-[0.95rem] font-semibold leading-snug text-ink">
+          <h3 className="mt-0.5 line-clamp-2 min-h-[2lh] text-[0.95rem] font-semibold leading-snug text-ink">
             <Link to={`/product/${item.id}`} className="outline-offset-4 after:absolute after:inset-0 after:content-['']">
               {item.name}
             </Link>
