@@ -2,11 +2,13 @@ import { formatDay, formatNumber, formatPrice, pluralUk, SORT_OPTIONS, type Filt
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { FeedCard, FeedCardSkeleton } from '../components/FeedCard'
+import { FilterBar } from '../components/FilterBar'
 import { FilterPanel } from '../components/FilterPanel'
 import { CloseIcon, FilterIcon } from '../components/icons'
+import { PriceRange } from '../components/PriceRange'
 import { Sheet } from '../components/Sheet'
-import { activeFilterCount, DEFAULT_FILTERS, PAGE_SIZE, parseFeedSearch, toSearchParams, type FeedFilters } from '../lib/feed-params'
-import { useFeed, useFilters } from '../lib/queries'
+import { activeFilterCount, applyPatch, DEFAULT_FILTERS, PAGE_SIZE, parseFeedSearch, toggle, toSearchParams, type FilterChange } from '../lib/feed-params'
+import { useFacets, useFeed, useFilters } from '../lib/queries'
 
 function flatCategoryName(nodes: FiltersResponse['categories'], slug: string): string | undefined {
   for (const n of nodes) {
@@ -35,17 +37,27 @@ export function FeedPage() {
 
   const feed = useFeed(filters)
   const filterData = useFilters()
+  const facets = useFacets(filters).data
   const count = activeFilterCount(filters)
 
   useEffect(() => {
     document.title = 'Справжні знижки'
   }, [])
 
+  // Зміни накладаємо на найсвіжіші фільтри, а не на ті, з якими намальовано сторінку: інакше дві швидкі
+  // дії поспіль (модель, а тоді ціна) стирали б першу
+  const latest = useRef(filters)
+  useEffect(() => {
+    latest.current = filters
+  }, [filters])
   const update = useCallback(
-    (patch: Partial<FeedFilters>) => setSearchParams(toSearchParams({ ...filters, page: 1, ...patch })),
-    [filters, setSearchParams],
+    (change: FilterChange) => {
+      latest.current = applyPatch(latest.current, change)
+      setSearchParams(toSearchParams(latest.current))
+    },
+    [setSearchParams],
   )
-  const reset = useCallback(() => setSearchParams(toSearchParams({ ...DEFAULT_FILTERS, sort: filters.sort })), [filters.sort, setSearchParams])
+  const reset = useCallback(() => update((f) => ({ ...DEFAULT_FILTERS, category: undefined, minDiscount: undefined, minPrice: undefined, maxPrice: undefined, minRating: undefined, order: undefined, sort: f.sort })), [update])
   // Перша порція каже, скільки знижок усього; картки — з усіх довантажених порцій
   const data = feed.data?.pages[0]
   const items = useMemo(() => feed.data?.pages.flatMap((p) => p.items) ?? [], [feed.data])
@@ -73,7 +85,15 @@ export function FeedPage() {
   }
   for (const slug of filters.shops) {
     const name = filterData.data?.shops.find((s) => s.slug === slug)?.name ?? slug
-    chips.push({ key: `shop-${slug}`, label: name, remove: () => update({ shops: filters.shops.filter((s) => s !== slug) }) })
+    chips.push({ key: `shop-${slug}`, label: name, remove: () => update(toggle('shops', slug)) })
+  }
+  for (const key of filters.brands) {
+    const label = facets?.brands.find((b) => b.key === key)?.label ?? key
+    chips.push({ key: `brand-${key}`, label, remove: () => update(toggle('brands', key)) })
+  }
+  for (const key of filters.models) {
+    const m = facets?.models.find((x) => x.key === key)
+    chips.push({ key: `model-${key}`, label: m ? `${m.brand} ${m.label}` : key.replace('.', ' '), remove: () => update(toggle('models', key)) })
   }
   if (filters.minDiscount) chips.push({ key: 'disc', label: `знижка від ${filters.minDiscount}%`, remove: () => update({ minDiscount: undefined }) })
   if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
@@ -133,6 +153,10 @@ export function FeedPage() {
               {data ? <span className="font-semibold text-ink">{plural(data.total)}</span> : 'Завантажуємо…'}
             </p>
 
+            <div className="hidden lg:block">
+              <PriceRange min={filters.minPrice} max={filters.maxPrice} range={facets?.priceRange} onChange={update} compact />
+            </div>
+
             <div className="ml-auto flex items-center gap-2">
               <label htmlFor="sort" className="text-sm text-ink-3">
                 Сортувати
@@ -150,6 +174,10 @@ export function FeedPage() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div className="mt-3 hidden lg:block">
+            <FilterBar filters={filters} data={filterData.data} facets={facets} onChange={update} />
           </div>
 
           {chips.length > 0 && (
@@ -193,7 +221,7 @@ export function FeedPage() {
             ) : data && items.length === 0 ? (
               <div className="rounded-2xl border border-line bg-surface p-8 text-center">
                 <p className="font-semibold">За цими фільтрами нічого не знайшлося</p>
-                <p className="mt-1 text-sm text-ink-2">Спробуйте послабити умови: знизити мінімальну знижку або вибрати іншу категорію.</p>
+                <p className="mt-1 text-sm text-ink-2">Спробуйте послабити умови: прибрати бренд чи модель, розширити межі ціни або вибрати іншу категорію.</p>
                 <button type="button" onClick={reset} className="mt-4 min-h-11 rounded-full bg-ink px-5 text-sm font-semibold text-canvas">
                   Скинути фільтри
                 </button>
@@ -240,7 +268,7 @@ export function FeedPage() {
           </button>
         }
       >
-        <FilterPanel filters={filters} data={filterData.data} onChange={update} onReset={reset} activeCount={count} hideTitle />
+        <FilterPanel filters={filters} data={filterData.data} onChange={update} onReset={reset} activeCount={count} facets={facets} full />
       </Sheet>
     </>
   )

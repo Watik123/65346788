@@ -1,7 +1,7 @@
 import type { CompareItemDto, CompareQueryParams, CompareResponse } from './compare'
 import { queryCompare, toCompareItem } from './compare'
-import type { FeedItemDto, FeedQueryParams, FeedResponse, FiltersResponse, PricePointDto, ProductDetailResponse, RejectedResponse } from './api'
-import { inStockShopSlugs, queryFeed, type Snapshot } from './snapshot'
+import type { FeedFacets, FeedItemDto, FeedQueryParams, FeedResponse, FiltersResponse, PricePointDto, ProductDetailResponse, RejectedResponse } from './api'
+import { inStockShopSlugs, queryFacets, queryFeed, type Snapshot } from './snapshot'
 
 /**
  * Сайт без сервера, що читає дані з окремих файлів поруч зі сторінкою:
@@ -107,6 +107,9 @@ export function buildStaticIndex(snap: Snapshot): StaticIndex {
 
 export const staticFeed = (index: Pick<StaticIndex, 'feed' | 'filters' | 'feedShops'>, q: FeedQueryParams): FeedResponse =>
   queryFeed(index.feed, index.filters.categories, q, (id) => index.feedShops[String(id)] ?? [])
+
+export const staticFacets = (index: Pick<StaticIndex, 'feed' | 'filters' | 'feedShops'>, q: FeedQueryParams): FeedFacets =>
+  queryFacets(index.feed, index.filters.categories, q, (id) => index.feedShops[String(id)] ?? [])
 
 export const staticCompare = (index: Pick<StaticIndex, 'compare'>, q: CompareQueryParams): CompareResponse => queryCompare(index.compare, q)
 

@@ -3,13 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { FILTERS, makeFeed, makeItem } from '../test/fixtures'
+import { FACETS, FILTERS, makeFeed, makeItem } from '../test/fixtures'
 
 const feedMock = vi.fn()
 vi.mock('../api/client', () => ({
   isStaticMode: false,
   ApiRequestError: class extends Error {},
-  api: { feed: (q: unknown) => feedMock(q), filters: async () => FILTERS },
+  api: { feed: (q: unknown) => feedMock(q), filters: async () => FILTERS, facets: async () => FACETS },
 }))
 
 import { FeedPage } from './FeedPage'
@@ -53,7 +53,7 @@ describe('FeedPage', () => {
   it('вибір мінімальної знижки перезапитує стрічку з першої сторінки', async () => {
     renderPage('/?page=2')
     await screen.findByText('17 знижок')
-    await userEvent.click(screen.getAllByRole('button', { name: 'від 15%' })[0] as HTMLElement)
+    await userEvent.selectOptions(screen.getByLabelText('Мінімальна знижка'), '15')
     await waitFor(() => expect(lastQuery()).toMatchObject({ minDiscount: 15, page: 1 }))
   })
 
@@ -83,6 +83,36 @@ describe('FeedPage', () => {
     await screen.findByText('17 знижок')
     await userEvent.click((await screen.findAllByRole('checkbox', { name: /Альфа/ }))[0] as HTMLElement)
     await waitFor(() => expect(lastQuery()).toMatchObject({ shop: ['alfa'] }))
+  })
+
+  it('ціна над стрічкою: значення застосовується після Enter', async () => {
+    renderPage()
+    await screen.findByText('17 знижок')
+    await userEvent.type(screen.getByLabelText('Ціна до'), '15000{Enter}')
+    await waitFor(() => expect(lastQuery()).toMatchObject({ maxPrice: 15000 }))
+  })
+
+  it('бренд вибирається зі списку з пошуком, Esc закриває список', async () => {
+    renderPage()
+    await screen.findByText('17 знижок')
+    await userEvent.click(screen.getByRole('button', { name: 'Бренд' }))
+    await userEvent.type(screen.getByLabelText('Знайти бренд'), 'sam')
+    expect(screen.queryByRole('checkbox', { name: /LG/ })).toBeNull()
+    await userEvent.click(screen.getByRole('checkbox', { name: /Samsung/ }))
+    await waitFor(() => expect(lastQuery()).toMatchObject({ brand: ['samsung'] }))
+    expect(screen.getByRole('button', { name: 'Прибрати фільтр: Samsung' })).toBeTruthy()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByLabelText('Знайти бренд')).toBeNull()
+  })
+
+  it('модель шукається разом із брендом, у чіпі видно обох', async () => {
+    renderPage()
+    await screen.findByText('17 знижок')
+    await userEvent.click(screen.getByRole('button', { name: 'Модель' }))
+    await userEvent.type(screen.getByLabelText('Знайти модель'), 'lg oled 55')
+    await userEvent.click(screen.getByRole('checkbox', { name: /OLED55B6/ }))
+    await waitFor(() => expect(lastQuery()).toMatchObject({ model: ['lg.oled55b6'] }))
+    expect(screen.getByRole('button', { name: 'Прибрати фільтр: LG OLED55B6' })).toBeTruthy()
   })
 
   it('чіп фільтра прибирає його', async () => {

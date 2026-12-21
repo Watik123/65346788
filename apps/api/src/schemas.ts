@@ -13,6 +13,9 @@ export const feedQuerySchema = z
     category: z.string().min(1).optional(),
     /** Магазини, що мають товар у наявності, через кому: shop=alfa,delta */
     shop: csv.optional(),
+    /** Ключі брендів і моделей через кому, як у /api/feed/facets: brand=apple,samsung, model=apple.iphone18pro */
+    brand: csv.optional(),
+    model: csv.optional(),
     minDiscount: z.coerce.number().min(0).max(100).optional(),
     minPrice: z.coerce.number().int().min(0).optional(),
     maxPrice: z.coerce.number().int().min(0).optional(),

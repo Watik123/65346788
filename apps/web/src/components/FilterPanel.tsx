@@ -1,20 +1,25 @@
-import { formatNumber, formatPrice, type CategoryNodeDto, type FiltersResponse } from '@znyzhky/shared'
-import { useEffect, useState } from 'react'
-import type { FeedFilters } from '../lib/feed-params'
+import type { CategoryNodeDto, FeedFacets, FiltersResponse } from '@znyzhky/shared'
+import { useState } from 'react'
+import { toggle, type FeedFilters, type FilterChange } from '../lib/feed-params'
 import { Chip } from './Chip'
+import { DISCOUNT_OPTIONS, modelOptions, RATING_OPTIONS } from './FilterBar'
+import { ChevronDownIcon } from './icons'
+import { PickList } from './PickList'
+import { PriceRange } from './PriceRange'
 
 interface Props {
   filters: FeedFilters
   data: FiltersResponse | undefined
-  onChange: (patch: Partial<FeedFilters>) => void
+  onChange: (change: FilterChange) => void
   onReset: () => void
   activeCount: number
-  /** В нижній панелі заголовок уже є, тож тут його ховаємо */
-  hideTitle?: boolean
+  facets?: FeedFacets | undefined
+  /**
+   * Усі фільтри, найкоротші зверху: для панелі на телефоні (заголовок у неї вже свій). Без full —
+   * бічна панель на комп'ютері: лише категорії й магазини, решта стоїть над стрічкою (FilterBar).
+   */
+  full?: boolean
 }
-
-const DISCOUNT_OPTIONS = [0, 10, 15, 20]
-const RATING_OPTIONS = [0, 4, 4.5, 4.8]
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -53,59 +58,76 @@ function CategoryRow({ node, depth, selected, onSelect }: { node: CategoryNodeDt
   )
 }
 
-/** Поле ціни: значення застосовується, коли користувач завершив введення, а не на кожну цифру */
-function PriceInput({ id, label, value, placeholder, onCommit }: { id: string; label: string; value: number | undefined; placeholder: string; onCommit: (v: number | undefined) => void }) {
-  const [text, setText] = useState(value === undefined ? '' : String(value))
-  useEffect(() => {
-    setText(value === undefined ? '' : String(value))
-  }, [value])
-
-  const commit = () => {
-    const digits = text.replace(/[^\d]/g, '')
-    const n = digits === '' ? undefined : Number(digits)
-    if (n !== value) onCommit(n)
-    else setText(value === undefined ? '' : String(value))
-  }
-
+/** Розділ, згорнутий до заголовка: довгі списки брендів і моделей не мають відсувати решту фільтрів */
+function Fold({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  const [open, setOpen] = useState(count > 0)
   return (
-    <div className="min-w-0 flex-1">
-      <label htmlFor={id} className="mb-1 block text-xs text-ink-3">
-        {label}
-      </label>
-      <div className="flex h-10 items-center rounded-lg border border-line bg-surface px-3 focus-within:border-ink-3">
-        <input
-          id={id}
-          inputMode="numeric"
-          autoComplete="off"
-          value={text}
-          placeholder={placeholder}
-          onChange={(e) => setText(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => e.key === 'Enter' && commit()}
-          className="tabular w-full min-w-0 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
-        />
-        <span className="pl-1 text-sm text-ink-3">₴</span>
-      </div>
-    </div>
+    <details className="group rounded-xl border border-line px-3" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+        <span>
+          {title}
+          {count > 0 && <span className="tabular font-medium text-accent"> · {count}</span>}
+        </span>
+        <ChevronDownIcon size={18} className="text-ink-3 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="pb-3">{children}</div>
+    </details>
   )
 }
 
-export function FilterPanel({ filters, data, onChange, onReset, activeCount, hideTitle = false }: Props) {
-  const toggleShop = (slug: string) =>
-    onChange({ shops: filters.shops.includes(slug) ? filters.shops.filter((s) => s !== slug) : [...filters.shops, slug] })
-
-  const range = data?.priceRange
-
+export function FilterPanel({ filters, data, onChange, onReset, activeCount, facets, full = false }: Props) {
   return (
     <div className="flex flex-col gap-6">
-      <div className={`flex items-center ${hideTitle ? 'justify-end' : 'justify-between'} ${hideTitle && activeCount === 0 ? 'hidden' : ''}`}>
-        {!hideTitle && <h2 className="text-base font-bold">Фільтри</h2>}
+      <div className={`flex items-center ${full ? 'justify-end' : 'justify-between'} ${full && activeCount === 0 ? 'hidden' : ''}`}>
+        {!full && <h2 className="text-base font-bold">Фільтри</h2>}
         {activeCount > 0 && (
           <button type="button" onClick={onReset} className="text-sm font-medium text-accent underline-offset-4 hover:underline">
             Скинути ({activeCount})
           </button>
         )}
       </div>
+
+      {full && (
+        <>
+          <Section title="Ціна">
+            <PriceRange min={filters.minPrice} max={filters.maxPrice} range={facets?.priceRange} onChange={onChange} />
+          </Section>
+
+          <div className="flex flex-col gap-2">
+            <Fold title="Бренд" count={filters.brands.length}>
+              <PickList options={facets?.brands ?? []} selected={filters.brands} onToggle={(key) => onChange(toggle('brands', key))} searchLabel="Знайти бренд" />
+            </Fold>
+            <Fold title="Модель" count={filters.models.length}>
+              <PickList options={modelOptions(facets?.models, filters.brands)} selected={filters.models} onToggle={(key) => onChange(toggle('models', key))} searchLabel="Знайти модель" />
+            </Fold>
+          </div>
+
+          <Section title="Мінімальна знижка">
+            <div className="flex flex-wrap gap-2">
+              {DISCOUNT_OPTIONS.map((v) => (
+                <Chip
+                  key={v}
+                  selected={(filters.minDiscount ?? 0) === v}
+                  onClick={() => onChange({ minDiscount: v || undefined })}
+                  disabled={v > 0 && data !== undefined && v > data.maxDiscountPercent}
+                >
+                  {v === 0 ? 'Будь-яка' : `від ${v}%`}
+                </Chip>
+              ))}
+            </div>
+          </Section>
+
+          <Section title="Мінімальна оцінка">
+            <div className="flex flex-wrap gap-2">
+              {RATING_OPTIONS.map((v) => (
+                <Chip key={v} selected={(filters.minRating ?? 0) === v} onClick={() => onChange({ minRating: v || undefined })}>
+                  {v === 0 ? 'Будь-яка' : `від ${String(v).replace('.', ',')}`}
+                </Chip>
+              ))}
+            </div>
+          </Section>
+        </>
+      )}
 
       <Section title="Категорія">
         <ul className="flex flex-col gap-0.5">
@@ -139,7 +161,7 @@ export function FilterPanel({ filters, data, onChange, onReset, activeCount, hid
             return (
               <li key={s.slug}>
                 <label className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink">
-                  <input type="checkbox" checked={checked} onChange={() => toggleShop(s.slug)} className="size-4 accent-[var(--accent)]" />
+                  <input type="checkbox" checked={checked} onChange={() => onChange(toggle('shops', s.slug))} className="size-4 accent-[var(--accent)]" />
                   <span className="flex-1 truncate">{s.name}</span>
                   <span className="tabular text-xs text-ink-3">{s.dealCount}</span>
                 </label>
@@ -149,45 +171,6 @@ export function FilterPanel({ filters, data, onChange, onReset, activeCount, hid
         </ul>
       </Section>
 
-      <Section title="Мінімальна знижка">
-        <div className="flex flex-wrap gap-2">
-          {DISCOUNT_OPTIONS.map((v) => (
-            <Chip
-              key={v}
-              selected={(filters.minDiscount ?? 0) === v}
-              onClick={() => onChange({ minDiscount: v || undefined })}
-              disabled={v > 0 && data !== undefined && v > data.maxDiscountPercent}
-            >
-              {v === 0 ? 'Будь-яка' : `від ${v}%`}
-            </Chip>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Ціна">
-        <div className="flex items-end gap-2">
-          <PriceInput id="price-min" label="від" value={filters.minPrice} placeholder={range ? formatNumber(range.min) : '0'} onCommit={(v) => onChange({ minPrice: v })} />
-          <span className="pb-2.5 text-ink-3" aria-hidden="true">
-            –
-          </span>
-          <PriceInput id="price-max" label="до" value={filters.maxPrice} placeholder={range ? formatNumber(range.max) : ''} onCommit={(v) => onChange({ maxPrice: v })} />
-        </div>
-        {range && (
-          <p className="mt-2 text-xs text-ink-3">
-            У стрічці: {formatPrice(range.min)} – {formatPrice(range.max)}
-          </p>
-        )}
-      </Section>
-
-      <Section title="Мінімальна оцінка">
-        <div className="flex flex-wrap gap-2">
-          {RATING_OPTIONS.map((v) => (
-            <Chip key={v} selected={(filters.minRating ?? 0) === v} onClick={() => onChange({ minRating: v || undefined })}>
-              {v === 0 ? 'Будь-яка' : `від ${String(v).replace('.', ',')}`}
-            </Chip>
-          ))}
-        </div>
-      </Section>
     </div>
   )
 }

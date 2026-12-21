@@ -18,6 +18,12 @@ export const useFeed = (filters: FeedFilters) => {
   })
 }
 
+/** Бренди, моделі й межі цін: від сортування не залежать, тож воно не входить у ключ */
+export const useFacets = (filters: FeedFilters) => {
+  const params = { ...toApiParams(filters), sort: 'hot' as const, order: undefined, page: 1 }
+  return useQuery({ queryKey: ['facets', params], queryFn: () => api.facets(params), placeholderData: keepPreviousData })
+}
+
 /** Усі справжні знижки для стрічки «Для вас»: один файл, уже завантажений головною сторінкою */
 export const useDeals = () => useQuery({ queryKey: ['deals'], queryFn: api.deals, staleTime: 10 * 60_000 })
 

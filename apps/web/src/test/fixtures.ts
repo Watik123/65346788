@@ -1,4 +1,4 @@
-import type { FeedItemDto, FeedResponse, FiltersResponse } from '@znyzhky/shared'
+import type { FeedFacets, FeedItemDto, FeedResponse, FiltersResponse } from '@znyzhky/shared'
 import { SORT_OPTIONS } from '@znyzhky/shared'
 
 export function makeItem(id: number, over: Partial<FeedItemDto> = {}): FeedItemDto {
@@ -26,6 +26,18 @@ export function makeItem(id: number, over: Partial<FeedItemDto> = {}): FeedItemD
 
 export function makeFeed(items: FeedItemDto[], over: Partial<FeedResponse> = {}): FeedResponse {
   return { items, total: items.length, page: 1, limit: 12, pages: 1, ...over }
+}
+
+export const FACETS: FeedFacets = {
+  brands: [
+    { key: 'samsung', label: 'Samsung', count: 9 },
+    { key: 'lg', label: 'LG', count: 4 },
+  ],
+  models: [
+    { key: 'samsung.qe55q80d', label: 'QE55Q80D', count: 2, brand: 'Samsung' },
+    { key: 'lg.oled55b6', label: 'OLED55B6', count: 1, brand: 'LG' },
+  ],
+  priceRange: { min: 7299, max: 42099 },
 }
 
 export const FILTERS: FiltersResponse = {

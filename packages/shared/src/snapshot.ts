@@ -1,4 +1,5 @@
 import type {
+  FeedFacets,
   FeedItemDto,
   FeedQueryParams,
   FeedResponse,
@@ -9,6 +10,7 @@ import type {
 } from './api'
 import { SORT_OPTIONS } from './api'
 import { rankHot } from './hot'
+import { computeFacets, matchesBrandModel } from './models'
 import { queryCompare, toCompareItem, type CompareItemDto, type CompareQueryParams, type CompareResponse } from './compare'
 
 /**
@@ -41,11 +43,8 @@ function categoryTreeSlugs(nodes: CategoryNodeDto[], slug: string): Set<string> 
   return null
 }
 
-/**
- * Фільтри, сортування й сторінки стрічки поверх готового списку знижок. inStockShops каже,
- * в яких магазинах товар зараз у наявності (для фільтра за магазином).
- */
-export function queryFeed(feed: FeedItemDto[], categories: CategoryNodeDto[], q: FeedQueryParams, inStockShops: (id: number) => readonly string[]): FeedResponse {
+/** Фільтри, від яких залежать самі списки брендів і моделей: категорія, магазин, знижка, оцінка */
+function filterBase(feed: FeedItemDto[], categories: CategoryNodeDto[], q: FeedQueryParams, inStockShops: (id: number) => readonly string[]): FeedItemDto[] {
   let items = feed
 
   if (q.category !== undefined) {
@@ -57,9 +56,23 @@ export function queryFeed(feed: FeedItemDto[], categories: CategoryNodeDto[], q:
     items = items.filter((i) => inStockShops(i.id).some((s) => wanted.has(s)))
   }
   if (q.minDiscount !== undefined) items = items.filter((i) => i.discountPercent >= (q.minDiscount as number))
+  if (q.minRating !== undefined) items = items.filter((i) => i.rating !== null && i.rating >= (q.minRating as number))
+  return items
+}
+
+/** Бренди, моделі й межі цін для вибраних фільтрів поверх готового списку знижок */
+export const queryFacets = (feed: FeedItemDto[], categories: CategoryNodeDto[], q: FeedQueryParams, inStockShops: (id: number) => readonly string[]): FeedFacets =>
+  computeFacets(filterBase(feed, categories, q, inStockShops), q)
+
+/**
+ * Фільтри, сортування й сторінки стрічки поверх готового списку знижок. inStockShops каже,
+ * в яких магазинах товар зараз у наявності (для фільтра за магазином).
+ */
+export function queryFeed(feed: FeedItemDto[], categories: CategoryNodeDto[], q: FeedQueryParams, inStockShops: (id: number) => readonly string[]): FeedResponse {
+  let items = filterBase(feed, categories, q, inStockShops)
   if (q.minPrice !== undefined) items = items.filter((i) => i.bestPrice >= (q.minPrice as number))
   if (q.maxPrice !== undefined) items = items.filter((i) => i.bestPrice <= (q.maxPrice as number))
-  if (q.minRating !== undefined) items = items.filter((i) => i.rating !== null && i.rating >= (q.minRating as number))
+  if (q.brand?.length || q.model?.length) items = items.filter((i) => matchesBrandModel(i, q))
 
   const defaultOrder = SORT_OPTIONS.find((o) => o.value === q.sort)?.defaultOrder ?? 'desc'
   const sign = (q.order ?? defaultOrder) === 'asc' ? 1 : -1

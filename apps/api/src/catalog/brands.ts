@@ -21,6 +21,11 @@ const ALIASES = new Map([
   ['blackdecker', 'Black+Decker'],
   ['a4tech', 'A4Tech'],
   ['dlink', 'D-Link'],
+  ['tecnomobile', 'Tecno'],
+  ['ecovacsrobotics', 'Ecovacs'],
+  ['ecovacsdeebot', 'Ecovacs'],
+  ['ultimatronfrance', 'Ultimatron'],
+  ['xtrike', 'Xtrike Me'],
 ])
 
 function key(brand: string): string {

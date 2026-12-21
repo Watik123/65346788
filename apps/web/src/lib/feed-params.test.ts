@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeFilterCount, parseFeedSearch, toApiParams, toSearchParams, PAGE_SIZE } from './feed-params'
+import { activeFilterCount, applyPatch, parseFeedSearch, toApiParams, toSearchParams, PAGE_SIZE } from './feed-params'
 
 const parse = (q: string) => parseFeedSearch(new URLSearchParams(q))
 
@@ -8,6 +8,8 @@ describe('parseFeedSearch', () => {
     expect(parse('')).toEqual({
       category: undefined,
       shops: [],
+      brands: [],
+      models: [],
       minDiscount: undefined,
       minPrice: undefined,
       maxPrice: undefined,
@@ -52,7 +54,7 @@ describe('toSearchParams', () => {
   })
 
   it('туди й назад дає те саме', () => {
-    const q = 'category=pylososy&shop=alfa%2Cdelta&minDiscount=10&maxPrice=20000&minRating=4.5&sort=discount&page=2'
+    const q = 'category=pylososy&shop=alfa%2Cdelta&brand=apple%2Csamsung&model=apple.iphone18pro&minDiscount=10&maxPrice=20000&minRating=4.5&sort=discount&page=2'
     const f = parse(q)
     expect(parse(toSearchParams(f).toString())).toEqual(f)
   })
@@ -71,9 +73,26 @@ describe('toApiParams', () => {
   })
 })
 
+describe('applyPatch', () => {
+  const f = parse('category=smartfony&brand=apple,samsung&model=apple.iphone18pro,samsung.galaxys26&page=3')
+
+  it('інша категорія скидає моделі, але не бренди', () => {
+    expect(applyPatch(f, { category: 'televizory' })).toMatchObject({ category: 'televizory', brands: ['apple', 'samsung'], models: [], page: 1 })
+  })
+
+  it('моделі прибраного бренду зникають разом із ним', () => {
+    expect(applyPatch(f, { brands: ['apple'] }).models).toEqual(['apple.iphone18pro'])
+    expect(applyPatch(f, { brands: [] }).models).toHaveLength(2)
+  })
+
+  it('решта фільтрів моделей не чіпає', () => {
+    expect(applyPatch(f, { minPrice: 100 }).models).toHaveLength(2)
+  })
+})
+
 describe('activeFilterCount', () => {
   it('рахує фільтри, але не сортування й сторінку', () => {
     expect(activeFilterCount(parse('sort=price&page=2'))).toBe(0)
-    expect(activeFilterCount(parse('category=x&shop=a,b&minDiscount=10&minPrice=1&maxPrice=2&minRating=4'))).toBe(6)
+    expect(activeFilterCount(parse('category=x&shop=a,b&brand=c&model=c.d&minDiscount=10&minPrice=1&maxPrice=2&minRating=4'))).toBe(8)
   })
 })

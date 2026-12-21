@@ -1,4 +1,4 @@
-import { rankHot, SORT_OPTIONS, type FeedItemDto, type FeedResponse, type SortKey, type SortOrder } from '@znyzhky/shared'
+import { computeFacets, matchesBrandModel, rankHot, SORT_OPTIONS, type FeedFacets, type FeedItemDto, type FeedResponse, type SortKey, type SortOrder } from '@znyzhky/shared'
 import type { Prisma, PrismaClient } from '../generated/prisma/client'
 import type { FeedQuery } from '../schemas'
 import { latestDataDay, loadShopRefs, loadSparklines } from './common'
@@ -31,27 +31,44 @@ function buildOrderBy(sort: SortKey, order: SortOrder | undefined): Prisma.Produ
   }
 }
 
+/** Умови, від яких залежать самі списки брендів і моделей: категорія, магазин, знижка, оцінка */
+async function baseWhere(prisma: PrismaClient, q: FeedQuery): Promise<Prisma.ProductDealWhereInput> {
+  const product: Prisma.ProductWhereInput = {}
+  if (q.category !== undefined) product.categoryId = { in: await categoryTreeIds(prisma, q.category) }
+  if (q.minRating !== undefined) product.ratingAvg = { gte: q.minRating }
+  // Товар лишається, якщо хоча б один із вибраних магазинів має його в наявності
+  if (q.shop !== undefined) product.offers = { some: { inStock: true, shop: { slug: { in: q.shop }, isActive: true } } }
+
+  const where: Prisma.ProductDealWhereInput = { status: 'real', product }
+  if (q.minDiscount !== undefined) where.discountPercent = { gte: q.minDiscount }
+  return where
+}
+
+/** Лише те, з чого видно бренд, модель і ціну */
+const facetSelect = { productId: true, bestPrice: true, product: { select: { name: true, brand: true, category: { select: { slug: true, name: true } } } } } as const
+
+/** Бренди, моделі й межі цін серед знижок, які проходять решту фільтрів */
+export async function getFacets(prisma: PrismaClient, q: FeedQuery): Promise<FeedFacets> {
+  const rows = await prisma.productDeal.findMany({ where: await baseWhere(prisma, q), select: facetSelect })
+  return computeFacets(rows.map((r) => ({ ...r.product, bestPrice: r.bestPrice })), q)
+}
+
 /** Стрічка: лише справжні знижки, з фільтрами, сортуванням і пагінацією. */
 export async function getFeed(prisma: PrismaClient, q: FeedQuery): Promise<FeedResponse> {
-  const productWhere: Prisma.ProductWhereInput = {}
-  if (q.category !== undefined) productWhere.categoryId = { in: await categoryTreeIds(prisma, q.category) }
-  if (q.minRating !== undefined) productWhere.ratingAvg = { gte: q.minRating }
-
-  const where: Prisma.ProductDealWhereInput = { status: 'real', product: productWhere }
-  if (q.minDiscount !== undefined) where.discountPercent = { gte: q.minDiscount }
+  const where = await baseWhere(prisma, q)
   if (q.minPrice !== undefined || q.maxPrice !== undefined) {
     where.bestPrice = {
       ...(q.minPrice !== undefined && { gte: q.minPrice }),
       ...(q.maxPrice !== undefined && { lte: q.maxPrice }),
     }
   }
-
-  const shops = await loadShopRefs(prisma)
-  if (q.shop !== undefined) {
-    // Товар лишається, якщо хоча б один із вибраних магазинів має його в наявності
-    productWhere.offers = { some: { inStock: true, shop: { slug: { in: q.shop }, isActive: true } } }
+  if (q.brand?.length || q.model?.length) {
+    // Модель у базі не зберігається, її видно лише з назви: спершу знаходимо потрібні товари
+    const candidates = await prisma.productDeal.findMany({ where, select: facetSelect })
+    where.productId = { in: candidates.filter((r) => matchesBrandModel(r.product, q)).map((r) => r.productId) }
   }
 
+  const shops = await loadShopRefs(prisma)
   // «Спершу цікаві» рахується по всьому списку (див. rankHot), тому сторінку вирізаємо вже після
   const hot = q.sort === 'hot'
   const [total, rows, endDay] = await Promise.all([

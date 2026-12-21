@@ -4,6 +4,7 @@ import {
   productBucket,
   queryCatalog,
   queryCompare,
+  staticFacets,
   staticFeed,
   type CatalogItemDto,
   type CatalogQueryParams,
@@ -13,6 +14,7 @@ import {
   type CompareItemDto,
   type CompareQueryParams,
   type CompareResponse,
+  type FeedFacets,
   type FeedItemDto,
   type FeedQueryParams,
   type FeedResponse,
@@ -51,10 +53,12 @@ async function getJson<T>(path: string): Promise<T> {
   return (await res.json()) as T
 }
 
-function feedPath(q: FeedQueryParams): string {
+function feedPath(q: FeedQueryParams, path = '/api/feed'): string {
   const sp = new URLSearchParams()
   if (q.category) sp.set('category', q.category)
   if (q.shop?.length) sp.set('shop', q.shop.join(','))
+  if (q.brand?.length) sp.set('brand', q.brand.join(','))
+  if (q.model?.length) sp.set('model', q.model.join(','))
   if (q.minDiscount !== undefined) sp.set('minDiscount', String(q.minDiscount))
   if (q.minPrice !== undefined) sp.set('minPrice', String(q.minPrice))
   if (q.maxPrice !== undefined) sp.set('maxPrice', String(q.maxPrice))
@@ -63,7 +67,7 @@ function feedPath(q: FeedQueryParams): string {
   if (q.order) sp.set('order', q.order)
   sp.set('page', String(q.page))
   sp.set('limit', String(q.limit))
-  return `/api/feed?${sp}`
+  return `${path}?${sp}`
 }
 
 /** Файл завантажуємо один раз; після помилки наступна спроба завантажить його знову */
@@ -114,6 +118,9 @@ export const api = {
     }
   },
   feed: async (q: FeedQueryParams): Promise<FeedResponse> => (isStaticMode ? staticFeed(await loadIndex(), q) : getJson(feedPath(q))),
+
+  /** Бренди, моделі й межі цін для вибраних фільтрів */
+  facets: async (q: FeedQueryParams): Promise<FeedFacets> => (isStaticMode ? staticFacets(await loadIndex(), q) : getJson(feedPath(q, '/api/feed/facets'))),
 
   filters: async (): Promise<FiltersResponse> => (isStaticMode ? (await loadIndex()).filters : getJson('/api/filters')),
 

@@ -32,6 +32,10 @@ export interface CategoryRefDto {
 export interface FeedQueryParams {
   category?: string | undefined
   shop?: string[] | undefined
+  /** Ключі брендів (facetSlug): apple, delonghi */
+  brand?: string[] | undefined
+  /** Ключі моделей (modelKey): apple.iphone18pro */
+  model?: string[] | undefined
   minDiscount?: number | undefined
   minPrice?: number | undefined
   maxPrice?: number | undefined
@@ -94,6 +98,24 @@ export interface FeedResponse {
   page: number
   limit: number
   pages: number
+}
+
+export interface BrandFacetDto {
+  key: string
+  label: string
+  /** Скільки знижок лишиться, якщо вибрати */
+  count: number
+}
+
+export interface ModelFacetDto extends BrandFacetDto {
+  brand: string
+}
+
+/** Бренди, моделі й межі цін серед знижок, які проходять решту вибраних фільтрів */
+export interface FeedFacets {
+  brands: BrandFacetDto[]
+  models: ModelFacetDto[]
+  priceRange: { min: number; max: number } | null
 }
 
 export interface CategoryNodeDto {

@@ -3,14 +3,14 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildStaticIndex, decodeProduct, encodeProduct, rankHot, snapshotCompare, snapshotFeed, snapshotProduct, staticCompare, staticFeed, type ApiErrorResponse, type CompareQueryParams, type CompareResponse, type FeedQueryParams, type FeedResponse, type FiltersResponse, type ProductDetailResponse, type RejectedResponse } from '@znyzhky/shared'
+import { buildStaticIndex, decodeProduct, encodeProduct, rankHot, snapshotCompare, snapshotFeed, snapshotProduct, staticCompare, staticFacets, staticFeed, type ApiErrorResponse, type CompareQueryParams, type CompareResponse, type FeedFacets, type FeedQueryParams, type FeedResponse, type FiltersResponse, type ProductDetailResponse, type RejectedResponse } from '@znyzhky/shared'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { seedDatabase } from '../prisma/seed/seed-database'
 import { buildApp } from './app'
 import { buildSnapshot } from './cli/export-snapshot'
 import { getCompare } from './services/compare'
-import { getFeed } from './services/feed'
+import { getFacets, getFeed } from './services/feed'
 import type { PrismaClient } from './generated/prisma/client'
 import { REPO_ROOT } from './lib/database-url'
 import { createPrisma } from './lib/db'
@@ -247,6 +247,28 @@ describe('GET /api/filters', () => {
   })
 })
 
+describe('GET /api/feed/facets', () => {
+  const facets = async (query = '') => (await get<FeedFacets>(`/api/feed/facets${query}`)).body
+
+  it('скільки знижок обіцяє бренд чи модель, стільки й показує стрічка', async () => {
+    const f = await facets()
+    expect(f.brands.reduce((sum, b) => sum + b.count, 0)).toBe(17)
+    for (const b of f.brands) expect((await feed(`?brand=${b.key}`)).total, b.key).toBe(b.count)
+    expect(f.models.length).toBeGreaterThan(5)
+    for (const m of f.models) expect((await feed(`?model=${encodeURIComponent(m.key)}`)).total, m.key).toBe(m.count)
+  })
+
+  it('вибраний бренд звужує моделі й межі цін, але не список брендів', async () => {
+    const all = await facets()
+    const brand = all.brands[0]?.key as string
+    const one = await facets(`?brand=${brand}`)
+    expect(one.brands).toEqual(all.brands)
+    expect(one.models.every((m) => m.key.startsWith(`${brand}.`))).toBe(true)
+    const prices = (await feed(`?brand=${brand}&limit=60`)).items.map((i) => i.bestPrice)
+    expect(one.priceRange).toEqual({ min: Math.min(...prices), max: Math.max(...prices) })
+  })
+})
+
 describe('GET /api/products/:id', () => {
   it('справжня знижка: пояснення, пропозиції, 90 діб історії', async () => {
     const id = await productIdByModel('QE55Q80DAUXUA')
@@ -399,6 +421,9 @@ describe('знімок для сайту без сервера збігаєть�
     { limit: 7, page: 3, sort: 'discount' },
     { limit: 7, page: 9 },
     { sort: 'hot', limit: 5, page: 2 },
+    { brand: ['samsung', 'lg'] },
+    { brand: ['samsung'], category: 'televizory', maxPrice: 40000, sort: 'price', limit: 2, page: 2 },
+    { brand: ['nemaie'] },
     { sort: 'hot', order: 'asc', category: 'elektronika' },
   ]
 
@@ -410,6 +435,7 @@ describe('знімок для сайту без сервера збігаєть�
       const viaDb = await getFeed(prisma, q)
       expect(snapshotFeed(snapshot, q), JSON.stringify(partial)).toEqual(viaDb)
       expect(staticFeed(index, q), `файли: ${JSON.stringify(partial)}`).toEqual(viaDb)
+      expect(staticFacets(index, q), `бренди й моделі: ${JSON.stringify(partial)}`).toEqual(await getFacets(prisma, q))
     }
   })
 
