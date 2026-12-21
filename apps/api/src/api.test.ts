@@ -258,6 +258,15 @@ describe('GET /api/feed/facets', () => {
     for (const m of f.models) expect((await feed(`?model=${encodeURIComponent(m.key)}`)).total, m.key).toBe(m.count)
   })
 
+  it('числа біля категорій і магазинів збігаються з тим, що покаже стрічка', async () => {
+    const brand = (await facets()).brands[0]?.key as string
+    const f = await facets(`?brand=${brand}&category=televizory&shop=alfa`)
+    for (const [slug, n] of Object.entries(f.categories)) expect((await feed(`?brand=${brand}&shop=alfa&category=${slug}`)).total, slug).toBe(n)
+    for (const [slug, n] of Object.entries(f.shops)) expect((await feed(`?brand=${brand}&category=televizory&shop=${slug}`)).total, slug).toBe(n)
+    expect(Object.keys(f.categories).length).toBeGreaterThan(0)
+    expect(Object.keys(f.shops).length).toBeGreaterThan(1)
+  })
+
   it('вибраний бренд звужує моделі й межі цін, але не список брендів', async () => {
     const all = await facets()
     const brand = all.brands[0]?.key as string

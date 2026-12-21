@@ -31,7 +31,7 @@ function buildOrderBy(sort: SortKey, order: SortOrder | undefined): Prisma.Produ
   }
 }
 
-/** Умови, від яких залежать самі списки брендів і моделей: категорія, магазин, знижка, оцінка */
+/** Умови за категорією, магазином, знижкою й оцінкою */
 async function baseWhere(prisma: PrismaClient, q: FeedQuery): Promise<Prisma.ProductDealWhereInput> {
   const product: Prisma.ProductWhereInput = {}
   if (q.category !== undefined) product.categoryId = { in: await categoryTreeIds(prisma, q.category) }
@@ -47,10 +47,21 @@ async function baseWhere(prisma: PrismaClient, q: FeedQuery): Promise<Prisma.Pro
 /** Лише те, з чого видно бренд, модель і ціну */
 const facetSelect = { productId: true, bestPrice: true, product: { select: { name: true, brand: true, category: { select: { slug: true, name: true } } } } } as const
 
-/** Бренди, моделі й межі цін серед знижок, які проходять решту фільтрів */
+/** Скільки знижок дасть кожна категорія, магазин, бренд і модель з рештою вибраних фільтрів */
 export async function getFacets(prisma: PrismaClient, q: FeedQuery): Promise<FeedFacets> {
-  const rows = await prisma.productDeal.findMany({ where: await baseWhere(prisma, q), select: facetSelect })
-  return computeFacets(rows.map((r) => ({ ...r.product, bestPrice: r.bestPrice })), q)
+  // Категорію й магазин враховує computeFacets: їхні власні лічильники рахуються без них самих
+  const [rows, tree] = await Promise.all([
+    prisma.productDeal.findMany({
+      where: await baseWhere(prisma, { ...q, category: undefined, shop: undefined }),
+      select: {
+        bestPrice: true,
+        product: { select: { ...facetSelect.product.select, offers: { where: { inStock: true, shop: { isActive: true } }, select: { shop: { select: { slug: true } } } } } },
+      },
+    }),
+    q.category === undefined ? null : prisma.category.findMany({ where: { id: { in: await categoryTreeIds(prisma, q.category) } }, select: { slug: true } }),
+  ])
+  const items = rows.map(({ bestPrice, product: { offers, ...p } }) => ({ ...p, bestPrice, shops: offers.map((o) => o.shop.slug) }))
+  return computeFacets(items, q, tree && new Set(tree.map((c) => c.slug)))
 }
 
 /** Стрічка: лише справжні знижки, з фільтрами, сортуванням і пагінацією. */

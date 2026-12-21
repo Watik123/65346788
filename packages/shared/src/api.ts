@@ -111,8 +111,12 @@ export interface ModelFacetDto extends BrandFacetDto {
   brand: string
 }
 
-/** Бренди, моделі й межі цін серед знижок, які проходять решту вибраних фільтрів */
+/** Скільки знижок дасть кожен вибір, якщо решту вибраних фільтрів не чіпати */
 export interface FeedFacets {
+  /** slug категорії → кількість у ній самій, без підкатегорій; категорій без знижок тут немає */
+  categories: Record<string, number>
+  /** slug магазину → кількість */
+  shops: Record<string, number>
   brands: BrandFacetDto[]
   models: ModelFacetDto[]
   priceRange: { min: number; max: number } | null

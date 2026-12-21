@@ -34,7 +34,7 @@ describe('modelName', () => {
 })
 
 describe('computeFacets', () => {
-  const item = (brand: string, name: string, bestPrice: number): FacetSource => ({ brand, name, bestPrice, category: { slug: 'smartfony', name: 'Смартфони' } })
+  const item = (brand: string, name: string, bestPrice: number): FacetSource => ({ brand, name, bestPrice, category: { slug: 'smartfony', name: 'Смартфони' }, shops: ['alfa'] })
   const items = [
     item('Apple', 'Смартфон Apple iPhone 18 Pro 1TB Black', 90000),
     item('Apple', 'iPhone 18 Pro, 2 TB, Silver', 120000),
@@ -43,7 +43,7 @@ describe('computeFacets', () => {
   ]
 
   it('рахує бренди й моделі, найчисленніші першими', () => {
-    const f = computeFacets(items, {})
+    const f = computeFacets(items, {}, null)
     expect(f.brands).toEqual([
       { key: 'apple', label: 'Apple', count: 3 },
       { key: 'samsung', label: 'Samsung', count: 1 },
@@ -53,10 +53,24 @@ describe('computeFacets', () => {
   })
 
   it('кожен список рахується без власного фільтра', () => {
-    const f = computeFacets(items, { brand: ['apple'], model: ['apple.iphone16e'], maxPrice: 100000 })
+    const f = computeFacets(items, { brand: ['apple'], model: ['apple.iphone16e'], maxPrice: 100000 }, null)
     expect(f.brands.map((b) => [b.key, b.count])).toEqual([['apple', 2], ['samsung', 1]])
     expect(f.models.map((m) => m.key).sort()).toEqual(['apple.iphone16e', 'apple.iphone18pro'])
     expect(f.priceRange).toEqual({ min: 30000, max: 30000 })
+  })
+
+  it('категорії й магазини рахуються за брендом і одне за одним', () => {
+    const watch: FacetSource = { brand: 'Apple', name: 'Apple Watch SE 3', bestPrice: 13000, category: { slug: 'smart-hodynnyky', name: 'Годинники' }, shops: ['alfa', 'beta'] }
+    const all = [...items, watch]
+    expect(computeFacets(all, {}, null)).toMatchObject({ categories: { smartfony: 4, 'smart-hodynnyky': 1 }, shops: { alfa: 5, beta: 1 } })
+    expect(computeFacets(all, { brand: ['samsung'] }, null)).toMatchObject({ categories: { smartfony: 1 }, shops: { alfa: 1 } })
+    // Вибрана категорія не змінює власних чисел, але змінює магазини; вибраний магазин — навпаки
+    const phones = computeFacets(all, { brand: ['apple'] }, new Set(['smartfony']))
+    expect(phones.categories).toEqual({ smartfony: 3, 'smart-hodynnyky': 1 })
+    expect(phones.shops).toEqual({ alfa: 3 })
+    expect(computeFacets(all, { shop: ['beta'] }, null).categories).toEqual({ 'smart-hodynnyky': 1 })
+    // Модель скидається разом із категорією, тож чисел категорій не змінює
+    expect(computeFacets(all, { model: ['apple.watchse3'] }, null)).toMatchObject({ categories: { smartfony: 4 }, shops: { alfa: 1, beta: 1 } })
   })
 
   it('фільтр за моделлю пропускає лише її', () => {

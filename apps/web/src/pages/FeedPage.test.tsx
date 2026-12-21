@@ -6,10 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FACETS, FILTERS, makeFeed, makeItem } from '../test/fixtures'
 
 const feedMock = vi.fn()
+const facetsMock = vi.fn()
 vi.mock('../api/client', () => ({
   isStaticMode: false,
   ApiRequestError: class extends Error {},
-  api: { feed: (q: unknown) => feedMock(q), filters: async () => FILTERS, facets: async () => FACETS },
+  api: { feed: (q: unknown) => feedMock(q), filters: async () => FILTERS, facets: (q: unknown) => facetsMock(q) },
 }))
 
 import { FeedPage } from './FeedPage'
@@ -29,6 +30,8 @@ const lastQuery = () => feedMock.mock.calls.at(-1)?.[0]
 
 beforeEach(() => {
   feedMock.mockReset()
+  facetsMock.mockReset()
+  facetsMock.mockResolvedValue(FACETS)
   feedMock.mockResolvedValue(makeFeed([makeItem(1), makeItem(2)], { total: 17, pages: 2 }))
 })
 
@@ -113,6 +116,18 @@ describe('FeedPage', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /OLED55B6/ }))
     await waitFor(() => expect(lastQuery()).toMatchObject({ model: ['lg.oled55b6'] }))
     expect(screen.getByRole('button', { name: 'Прибрати фільтр: LG OLED55B6' })).toBeTruthy()
+  })
+
+  it('числа біля категорій і магазинів змінюються разом із брендом, порожні зникають', async () => {
+    facetsMock.mockImplementation(async (q: { brand?: string[] }) => (q.brand ? { ...FACETS, categories: { televizory: 1 }, shops: { zeta: 1 } } : FACETS))
+    renderPage()
+    expect(await screen.findByRole('button', { name: /^Телевізори\s*3$/ })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Бренд' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /Samsung/ }))
+    expect(await screen.findByRole('button', { name: /^Телевізори\s*1$/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Електроніка\s*1$/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Смартфони/ })).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: /Альфа/ })).toBeNull()
   })
 
   it('чіп фільтра прибирає його', async () => {

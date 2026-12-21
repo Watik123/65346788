@@ -30,6 +30,18 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
+/**
+ * Категорії з кількістю знижок за рештою вибраних фільтрів (вибрано ASUS — скільки знижок ASUS у кожній).
+ * Поки цих даних немає, лишаються загальні числа.
+ */
+function countCategories(nodes: CategoryNodeDto[], counts: FeedFacets['categories'] | undefined): CategoryNodeDto[] {
+  if (!counts) return nodes
+  return nodes.map((n) => {
+    const children = countCategories(n.children, counts)
+    return { ...n, children, dealCount: (counts[n.slug] ?? 0) + children.reduce((sum, c) => sum + c.dealCount, 0) }
+  })
+}
+
 function CategoryRow({ node, depth, selected, onSelect }: { node: CategoryNodeDto; depth: number; selected: string | undefined; onSelect: (slug: string | undefined) => void }) {
   const isSelected = selected === node.slug
   return (
@@ -76,6 +88,9 @@ function Fold({ title, count, children }: { title: string; count: number; childr
 }
 
 export function FilterPanel({ filters, data, onChange, onReset, activeCount, facets, full = false }: Props) {
+  const categories = data && countCategories(data.categories, facets?.categories)
+  const shops = data?.shops.map((s) => (facets ? { ...s, dealCount: facets.shops[s.slug] ?? 0 } : s))
+
   return (
     <div className="flex flex-col gap-6">
       <div className={`flex items-center ${full ? 'justify-end' : 'justify-between'} ${full && activeCount === 0 ? 'hidden' : ''}`}>
@@ -136,15 +151,16 @@ export function FilterPanel({ filters, data, onChange, onReset, activeCount, fac
               type="button"
               onClick={() => onChange({ category: undefined })}
               aria-pressed={!filters.category}
-              className={`flex min-h-9 w-full items-center rounded-lg px-2 text-left text-sm transition-colors ${
+              className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-sm transition-colors ${
                 !filters.category ? 'bg-accent-weak font-semibold text-accent' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'
               }`}
             >
               Усі категорії
+              {categories && <span className="tabular text-xs text-ink-3">{categories.reduce((sum, c) => sum + c.dealCount, 0)}</span>}
             </button>
           </li>
-          {data?.categories
-            .filter((c) => c.dealCount > 0 || c.slug === filters.category || c.children.some((ch) => ch.slug === filters.category))
+          {categories
+            ?.filter((c) => c.dealCount > 0 || c.slug === filters.category || c.children.some((ch) => ch.slug === filters.category))
             .map((c) => (
               <CategoryRow key={c.slug} node={c} depth={0} selected={filters.category} onSelect={(category) => onChange({ category })} />
             ))}
@@ -154,8 +170,8 @@ export function FilterPanel({ filters, data, onChange, onReset, activeCount, fac
       <Section title="Магазин">
         <p className="mb-2 -mt-1 text-xs text-ink-3">Товар, що є в наявності в обраному магазині</p>
         <ul className="flex flex-col gap-0.5">
-          {data?.shops
-            .filter((s) => s.dealCount > 0 || filters.shops.includes(s.slug))
+          {shops
+            ?.filter((s) => s.dealCount > 0 || filters.shops.includes(s.slug))
             .map((s) => {
             const checked = filters.shops.includes(s.slug)
             return (

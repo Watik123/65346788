@@ -29,6 +29,8 @@ export function makeFeed(items: FeedItemDto[], over: Partial<FeedResponse> = {})
 }
 
 export const FACETS: FeedFacets = {
+  categories: { televizory: 3, smartfony: 2 },
+  shops: { alfa: 4, zeta: 5 },
   brands: [
     { key: 'samsung', label: 'Samsung', count: 9 },
     { key: 'lg', label: 'LG', count: 4 },

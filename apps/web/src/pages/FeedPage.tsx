@@ -136,7 +136,7 @@ export function FeedPage() {
       <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
         {/* Панель вища за екран, тож має власну прокрутку: інакше, прилипнувши, вона не показала б нижніх категорій і магазинів */}
         <aside className="-ml-2 hidden w-[17rem] shrink-0 px-2 pb-4 [scrollbar-width:thin] lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto" aria-label="Фільтри">
-          <FilterPanel filters={filters} data={filterData.data} onChange={update} onReset={reset} activeCount={count} />
+          <FilterPanel filters={filters} data={filterData.data} onChange={update} onReset={reset} activeCount={count} facets={facets} />
         </aside>
 
         <section className="min-w-0 flex-1" aria-label="Стрічка знижок">

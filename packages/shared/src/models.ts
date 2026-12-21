@@ -89,7 +89,10 @@ export function modelKey(item: Pick<FeedItemDto, 'name' | 'brand'>): string | nu
   return slug ? `${facetSlug(item.brand)}.${slug}` : null
 }
 
-export type FacetSource = Pick<FeedItemDto, 'name' | 'brand' | 'category' | 'bestPrice'>
+export interface FacetSource extends Pick<FeedItemDto, 'name' | 'brand' | 'category' | 'bestPrice'> {
+  /** Магазини, де товар у наявності */
+  shops: readonly string[]
+}
 
 /** Чи проходить товар фільтри за брендом і моделлю */
 export function matchesBrandModel(item: Pick<FeedItemDto, 'name' | 'brand'>, q: Pick<FeedQueryParams, 'brand' | 'model'>): boolean {
@@ -102,12 +105,25 @@ export function matchesBrandModel(item: Pick<FeedItemDto, 'name' | 'brand'>, q: 
 }
 
 /**
- * Що є сенс вибирати далі: бренди, моделі й межі цін серед знижок, які проходять решту фільтрів.
- * items уже відфільтровані за категорією, магазином, знижкою й оцінкою; ціну, бренд і модель враховуємо тут,
- * бо кожен список рахується без власного фільтра (інакше після вибору одного бренду інші б зникли).
+ * Що є сенс вибирати далі: категорії, магазини, бренди, моделі й межі цін. Кожен список рахується за всіма
+ * фільтрами, крім власного (інакше після вибору одного бренду інші б зникли). Категорії й бренди не зважають
+ * і на модель: з іншою категорією чи брендом вона скидається. items уже відфільтровані за знижкою й оцінкою;
+ * categorySlugs — вибрана категорія з підкатегоріями, null — усі.
  */
-export function computeFacets(items: readonly FacetSource[], q: Pick<FeedQueryParams, 'brand' | 'model' | 'minPrice' | 'maxPrice'>): FeedFacets {
-  const priced = items.filter((i) => (q.minPrice === undefined || i.bestPrice >= q.minPrice) && (q.maxPrice === undefined || i.bestPrice <= q.maxPrice))
+export function computeFacets(all: readonly FacetSource[], q: Pick<FeedQueryParams, 'shop' | 'brand' | 'model' | 'minPrice' | 'maxPrice'>, categorySlugs: ReadonlySet<string> | null): FeedFacets {
+  const inCategory = (i: FacetSource) => categorySlugs === null || categorySlugs.has(i.category.slug)
+  const inShop = (i: FacetSource) => q.shop === undefined || q.shop.some((s) => i.shops.includes(s))
+  const inPrice = (i: FacetSource) => (q.minPrice === undefined || i.bestPrice >= q.minPrice) && (q.maxPrice === undefined || i.bestPrice <= q.maxPrice)
+  const items = all.filter((i) => inCategory(i) && inShop(i))
+  const priced = items.filter(inPrice)
+
+  const categories: Record<string, number> = {}
+  const shops: Record<string, number> = {}
+  for (const i of all) {
+    if (!inPrice(i) || !matchesBrandModel(i, { brand: q.brand })) continue
+    if (inShop(i)) categories[i.category.slug] = (categories[i.category.slug] ?? 0) + 1
+    if (inCategory(i) && matchesBrandModel(i, { model: q.model })) for (const s of new Set(i.shops)) shops[s] = (shops[s] ?? 0) + 1
+  }
 
   interface Group {
     spellings: Map<string, number>
@@ -141,6 +157,8 @@ export function computeFacets(items: readonly FacetSource[], q: Pick<FeedQueryPa
 
   const prices = items.filter((i) => matchesBrandModel(i, q)).map((i) => i.bestPrice)
   return {
+    categories,
+    shops,
     brands: list(brands).map(({ key, label, count }) => ({ key, label, count })),
     models: list(models),
     priceRange: prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null,
