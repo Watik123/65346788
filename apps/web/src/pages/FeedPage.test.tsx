@@ -10,7 +10,7 @@ const facetsMock = vi.fn()
 vi.mock('../api/client', () => ({
   isStaticMode: false,
   ApiRequestError: class extends Error {},
-  api: { feed: (q: unknown) => feedMock(q), filters: async () => FILTERS, facets: (q: unknown) => facetsMock(q) },
+  api: { deals: async () => [], feed: (q: unknown) => feedMock(q), filters: async () => FILTERS, facets: (q: unknown) => facetsMock(q) },
 }))
 
 import { FeedPage } from './FeedPage'

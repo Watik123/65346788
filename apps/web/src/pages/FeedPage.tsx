@@ -7,6 +7,7 @@ import { FilterPanel } from '../components/FilterPanel'
 import { CloseIcon, FilterIcon } from '../components/icons'
 import { PriceRange } from '../components/PriceRange'
 import { Sheet } from '../components/Sheet'
+import { TopShelf } from '../components/TopShelf'
 import { activeFilterCount, applyPatch, DEFAULT_FILTERS, PAGE_SIZE, parseFeedSearch, toggle, toSearchParams, type FilterChange } from '../lib/feed-params'
 import { useFacets, useFeed, useFilters } from '../lib/queries'
 
@@ -132,6 +133,9 @@ export function FeedPage() {
           </ul>
         </details>
       </section>
+
+      {/* Щойно людина щось шукає сама, добірка не заважає */}
+      {count === 0 && <TopShelf />}
 
       <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
         {/* Панель вища за екран, тож має власну прокрутку: інакше, прилипнувши, вона не показала б нижніх категорій і магазинів */}

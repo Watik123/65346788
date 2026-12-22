@@ -10,6 +10,7 @@ import { FeedPage } from './pages/FeedPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProductPage } from './pages/ProductPage'
 import { ReelsPage } from './pages/ReelsPage'
+import { TopPage } from './pages/TopPage'
 import { RejectedPage } from './pages/RejectedPage'
 import './styles/index.css'
 
@@ -34,6 +35,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
           <Route element={<Layout />}>
             <Route index element={<FeedPage />} />
             <Route path="product/:id" element={<ProductPage />} />
+            <Route path="top" element={<TopPage />} />
             <Route path="catalog" element={<CatalogPage />} />
             <Route path="compare" element={<ComparePage />} />
             <Route path="rejected" element={<RejectedPage />} />

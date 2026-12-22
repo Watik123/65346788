@@ -5,11 +5,12 @@ import { Rating } from './Rating'
 import { Sparkline } from './Sparkline'
 
 /** Картка справжньої знижки в стрічці. Уся картка це посилання на сторінку товару. */
-export function FeedCard({ item }: { item: FeedItemDto }) {
+export function FeedCard({ item, note }: { item: FeedItemDto; note?: string | undefined }) {
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-shadow focus-within:shadow-md hover:shadow-md">
       <div className="relative">
         <Media imageUrl={item.imageUrl} alt={item.name} categorySlug={item.category.slug} brand={item.brand} className="aspect-[16/10] w-full" />
+        {note && <span className="absolute left-3 top-3 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-semibold text-ink">{note}</span>}
         <span className="absolute right-3 top-3 rounded-full bg-accent px-2.5 py-1 text-sm font-bold text-accent-ink tabular" aria-label={`Знижка ${formatPercent(item.discountPercent)}`}>
           −{formatPercent(item.discountPercent)}
         </span>

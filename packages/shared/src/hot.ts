@@ -113,6 +113,7 @@ const KNOWN_BRANDS = new Set(
 )
 
 const brandKey = (brand: string) => brand.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+export const isKnownBrand = (brand: string): boolean => KNOWN_BRANDS.has(brandKey(brand))
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 
 /** Наскільки товар — відома модель, на яку чекають знижку, від 0 до 1 */
@@ -131,7 +132,7 @@ export function desirability(item: Pick<FeedItemDto, 'name' | 'brand' | 'categor
   const hit = hitWeight(item)
   // 100 відгуків чи 6 магазинів — уже популярна модель
   const social = 0.6 * clamp01(Math.log10(1 + item.reviewCount) / 2) + 0.4 * clamp01((item.shopsCount - 1) / 5)
-  const known = hit > 0 || KNOWN_BRANDS.has(brandKey(item.brand)) ? 1 : 0.55
+  const known = hit > 0 || isKnownBrand(item.brand) ? 1 : 0.55
   return clamp01((0.45 * category + 0.35 * hit + 0.2 * social) * known)
 }
 
