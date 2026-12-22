@@ -70,6 +70,9 @@ function Nav() {
       <NavLink to="/top" className={navClass}>
         Топ до 5000
       </NavLink>
+      <NavLink to="/game" className={navClass}>
+        Гра
+      </NavLink>
       <NavLink to="/for-you" className={navClass}>
         Для вас
       </NavLink>

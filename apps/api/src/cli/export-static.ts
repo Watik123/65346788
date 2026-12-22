@@ -4,10 +4,11 @@ import { buildStaticIndex, encodeCatalog, splitProducts, toCatalogItem } from '@
 import { REPO_ROOT } from '../lib/database-url'
 import { createPrisma } from '../lib/db'
 import type { PrismaClient } from '../generated/prisma/client'
+import { getGame } from '../services/game'
 import { buildSnapshot } from './export-snapshot'
 
 /**
- * Дані для сайту без сервера окремими файлами: data/index.json, compare.json, catalog.json, img/<категорія>.json і p/<кошик>.json
+ * Дані для сайту без сервера окремими файлами: data/index.json, compare.json, game.json, catalog.json, img/<категорія>.json і p/<кошик>.json
  * (див. packages/shared/src/static.ts). Повертає перелік записаних файлів відносно outDir/..
  */
 export async function exportStatic(prisma: PrismaClient, outDir: string): Promise<{ files: string[]; bytes: number; products: number }> {
@@ -27,6 +28,7 @@ export async function exportStatic(prisma: PrismaClient, outDir: string): Promis
   const { compare, ...index } = buildStaticIndex(snapshot)
   write('index.json', index)
   write('compare.json', compare)
+  write('game.json', await getGame(prisma))
   const dataDay = snapshot.filters.dataDay
   const { catalog, images } = encodeCatalog(snapshot.products.map((p) => toCatalogItem({ ...p, dataDay })))
   write('catalog.json', catalog)

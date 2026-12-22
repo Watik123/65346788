@@ -7,6 +7,7 @@ import { getCatalog } from '../services/catalog'
 import { getCompare } from '../services/compare'
 import { getFacets, getFeed } from '../services/feed'
 import { getFilters } from '../services/filters'
+import { getGame } from '../services/game'
 import { getProductDetail } from '../services/product'
 import { getRejected } from '../services/rejected'
 
@@ -29,6 +30,8 @@ export function registerRoutes(app: FastifyInstance, prisma: PrismaClient): void
   })
 
   app.get('/rejected', async (request) => getRejected(prisma, parseInput(rejectedQuerySchema, request.query).limit))
+
+  app.get('/game', async () => getGame(prisma))
 
   app.get('/products/:id', async (request) => {
     const { id } = parseInput(productParamsSchema, request.params)

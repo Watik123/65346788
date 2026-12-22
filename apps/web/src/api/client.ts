@@ -19,6 +19,7 @@ import {
   type FeedQueryParams,
   type FeedResponse,
   type FiltersResponse,
+  type GameResponse,
   type ProductDetailResponse,
   type RejectedResponse,
   type StaticIndexFile,
@@ -145,6 +146,9 @@ export const api = {
     sp.set('limit', String(q.limit))
     return getJson(`/api/catalog?${sp}`)
   },
+
+  /** Сьогоднішня десятка гри */
+  game: async (): Promise<GameResponse> => (isStaticMode ? loadOnce('data/game.json') : getJson('/api/game')),
 
   rejected: async (): Promise<RejectedResponse> => (isStaticMode ? (await loadIndex()).rejected : getJson('/api/rejected?limit=60')),
 

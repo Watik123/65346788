@@ -29,6 +29,8 @@ export const useDeals = () => useQuery({ queryKey: ['deals'], queryFn: api.deals
 
 export const useFilters = () => useQuery({ queryKey: ['filters'], queryFn: api.filters, staleTime: 5 * 60_000 })
 
+export const useGame = () => useQuery({ queryKey: ['game'], queryFn: api.game, staleTime: Infinity })
+
 export const useRejected = () => useQuery({ queryKey: ['rejected'], queryFn: api.rejected })
 
 export const useProduct = (id: number) => useQuery({ queryKey: ['product', id], queryFn: () => api.product(id), enabled: Number.isFinite(id) })
