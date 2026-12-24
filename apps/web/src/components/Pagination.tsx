@@ -20,9 +20,9 @@ function pageList(page: number, pages: number): (number | 'gap')[] {
 
 export function Pagination({ page, pages, onChange }: Props) {
   if (pages <= 1) return null
-  const btn = 'grid size-10 place-items-center rounded-full text-sm font-medium transition-colors'
+  const btn = 'grid size-11 place-items-center rounded-[0.8rem] text-[0.95rem] font-medium transition-colors'
   return (
-    <nav aria-label="Сторінки" className="mt-8 flex items-center justify-center gap-1">
+    <nav aria-label="Сторінки" className="mt-12 flex items-center justify-center gap-1">
       <button type="button" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Попередня сторінка" className={`${btn} text-ink-2 hover:bg-surface-2 disabled:opacity-30`}>
         <ChevronLeftIcon />
       </button>
@@ -38,7 +38,7 @@ export function Pagination({ page, pages, onChange }: Props) {
             onClick={() => onChange(p)}
             aria-current={p === page ? 'page' : undefined}
             aria-label={`Сторінка ${p}`}
-            className={`${btn} tabular ${p === page ? 'bg-ink text-canvas' : 'text-ink-2 hover:bg-surface-2'}`}
+            className={`${btn} tabular ${p === page ? 'bg-ink font-semibold text-canvas' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'}`}
           >
             {p}
           </button>

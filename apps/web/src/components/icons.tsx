@@ -51,11 +51,11 @@ export const StarIcon = ({ size = 14, ...rest }: IconProps) => (
   </svg>
 )
 
-/** Логотип: цінник із галочкою */
+/** Логотип: жовтий цінник зі штрихкодом, остання смужка нижча — ціна впала. Той самий малюнок в index.html і в роликах */
 export const LogoMark = ({ size = 28, ...rest }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" {...rest}>
-    <rect width="32" height="32" rx="8" fill="var(--accent)" />
-    <path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="var(--accent-ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <rect width="32" height="32" rx="8" fill="var(--tag)" />
+    <path d="M6 7h4v18H6zM12 7h2v18h-2zM16 7h4v18h-4zM22 16h4v9h-4z" fill="var(--tag-ink)" />
   </svg>
 )
 

@@ -1,27 +1,20 @@
 import { formatPercent } from '@znyzhky/shared'
 
-/**
- * «Магазин обіцяє» проти «насправді»: дві смужки в одному масштабі.
- * Смужка магазину лишається нейтральною, а не червоною: колір відхилення дає лише текст поруч.
- */
+const text = (v: number) => (v < 0.5 ? '0%' : `−${formatPercent(v)}`)
+
+/** «Магазин обіцяє» проти «насправді»: обіцянку закреслено так само, як магазини закреслюють вигадані ціни */
 export function ClaimCompare({ claimed, real }: { claimed: number | null; real: number }) {
   if (claimed === null) return null
-  const scale = Math.max(claimed, real, 1)
-  const rows = [
-    { label: 'Обіцяє магазин', value: claimed, color: 'var(--ink-3)' },
-    { label: 'Насправді', value: real, color: 'var(--accent)' },
-  ]
   return (
-    <dl className="flex flex-col gap-2.5" aria-label="Знижка за словами магазину та реальна">
-      {rows.map((r) => (
-        <div key={r.label} className="grid grid-cols-[7.5rem_1fr_3.25rem] items-center gap-3 text-sm">
-          <dt className="text-ink-2">{r.label}</dt>
-          <dd className="m-0 h-2.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-            <div className="h-full rounded-full" style={{ width: `${Math.max(2, (r.value / scale) * 100)}%`, background: r.color }} />
-          </dd>
-          <dd className="tabular m-0 text-right font-bold text-ink">{r.value < 0.5 ? '0%' : `−${formatPercent(r.value)}`}</dd>
-        </div>
-      ))}
+    <dl className="grid grid-cols-2 gap-4" aria-label="Знижка за словами магазину та реальна">
+      <div>
+        <dt className="text-sm text-ink-3">Обіцяє магазин</dt>
+        <dd className="display mt-2 w-fit bg-[linear-gradient(to_top_right,transparent_calc(50%-1.6px),var(--bad)_calc(50%-1.6px),var(--bad)_calc(50%+1.6px),transparent_calc(50%+1.6px))] px-0.5 text-[2.5rem] text-ink-3">{text(claimed)}</dd>
+      </div>
+      <div>
+        <dt className="text-sm text-ink-3">Насправді</dt>
+        <dd className="display mt-2 text-[2.5rem]">{text(real)}</dd>
+      </div>
     </dl>
   )
 }

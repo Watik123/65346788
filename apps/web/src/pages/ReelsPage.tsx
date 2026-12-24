@@ -1,10 +1,11 @@
-import { formatPercent, formatPrice, formatShops, type FeedItemDto } from '@znyzhky/shared'
+import { formatNumber, formatPercent, formatPrice, formatShops, type FeedItemDto } from '@znyzhky/shared'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { isStaticMode } from '../api/client'
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, BanIcon, CategoryIcon, CheckIcon, CloseIcon, ExternalIcon, FilterIcon, HeartIcon, LinkIcon } from '../components/icons'
+import { Notice } from '../components/Notice'
+import { PriceBars } from '../components/PriceBars'
 import { Sheet } from '../components/Sheet'
-import { Sparkline } from '../components/Sparkline'
 import {
   applySignal,
   BUDGET_PRESETS,
@@ -44,8 +45,8 @@ function Photo({ item, className = '' }: { item: FeedItemDto; className?: string
   const [failed, setFailed] = useState(false)
   if (!item.imageUrl || failed)
     return (
-      <div className={`grid place-items-center text-ink-3 ${className}`} role="img" aria-label={`${item.brand}: фото відсутнє`}>
-        <CategoryIcon slug={item.category.slug} size={72} strokeWidth={1.2} className="opacity-60" />
+      <div className={`grid place-items-center ${className}`} role="img" aria-label={`${item.brand}: фото відсутнє`}>
+        <CategoryIcon slug={item.category.slug} size={112} strokeWidth={1} className="opacity-50" />
       </div>
     )
   return <img src={item.imageUrl} alt={item.name} decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setFailed(true)} className={`object-contain ${className}`} />
@@ -53,9 +54,9 @@ function Photo({ item, className = '' }: { item: FeedItemDto; className?: string
 
 function RailButton({ label, onClick, active = false, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className="group flex flex-col items-center gap-1 text-[0.7rem] font-semibold text-ink">
-      <span className={`grid size-12 place-items-center rounded-full border shadow-sm backdrop-blur transition-colors ${active ? 'border-transparent bg-accent text-accent-ink' : 'border-line bg-surface/85 text-ink group-hover:border-ink-3'}`}>{children}</span>
-      <span className="whitespace-nowrap rounded-full bg-surface/70 px-1.5 text-[0.65rem] backdrop-blur">{label}</span>
+    <button type="button" onClick={onClick} aria-pressed={active} className="group flex w-16 flex-col items-center gap-1.5 text-[0.7rem] font-medium leading-none text-stage-ink sm:text-ink-2">
+      <span className={`grid size-12 place-items-center rounded-2xl transition-[background-color,color,transform] duration-200 ease-(--ease-out-soft) group-active:scale-90 ${active ? 'bg-ink text-canvas' : 'bg-canvas text-ink sm:bg-surface-2 sm:group-hover:bg-surface-3'}`}>{children}</span>
+      <span className="whitespace-nowrap">{label}</span>
     </button>
   )
 }
@@ -93,28 +94,19 @@ function Slide({ item, index, liked, near, onSignal, onNotInterested }: SlidePro
   const fresh = isFreshDrop(item.sparkline)
   const lowest = isLowest(item)
   return (
-    <section data-index={index} aria-label={item.name} className="relative flex h-full snap-start snap-always items-center justify-center overflow-hidden">
-      {/* Розмитий фон із того самого фото: заповнює екран, а маленькі фото магазинів не розтягуються */}
-      {near && item.imageUrl && (
-        <img src={item.imageUrl} alt="" aria-hidden="true" referrerPolicy="no-referrer" className="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-30 blur-3xl saturate-150" />
-      )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-canvas/40 via-transparent to-canvas/90" />
-
-      <div className="relative flex w-full max-w-md flex-col gap-4 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-16">
-        <div className="relative">
-          <div className="relative mx-auto w-fit">
-            <div className="grid aspect-square w-[min(62vw,320px,40dvh)] place-items-center overflow-hidden rounded-3xl bg-white p-5 shadow-lg ring-1 ring-black/5">
-              {near ? <Photo item={item} className="size-full" /> : null}
-            </div>
-            <span className="tabular absolute -left-2 -top-2 rounded-full bg-accent px-3 py-1.5 text-lg font-extrabold text-accent-ink shadow-md">−{formatPercent(item.discountPercent)}</span>
-            {(fresh || lowest) && (
-              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-3 py-1 text-xs font-semibold text-canvas shadow-md">
-                {lowest ? 'Найнижча ціна за 30 днів' : 'Ціна щойно впала'}
-              </span>
-            )}
+    <section data-index={index} aria-label={item.name} className="flex h-full snap-start snap-always flex-col items-center overflow-hidden sm:justify-center">
+      <div className="flex min-h-0 w-full max-w-[30rem] flex-1 flex-col sm:flex-none sm:px-4 sm:pt-14">
+        {/* На телефоні фото займає весь верх екрана */}
+        <div className="relative min-h-0 flex-1 sm:flex-none">
+          <div className="stage h-full overflow-hidden rounded-b-[2rem] sm:h-[min(50dvh,30rem)] sm:rounded-[2rem]">
+            {near ? <Photo item={item} className="size-full px-[13%] pb-16 pt-[max(4rem,calc(env(safe-area-inset-top)+3.5rem))] sm:p-14" /> : null}
           </div>
+          <p className="absolute bottom-4 left-4 flex items-center gap-2 sm:bottom-5 sm:left-5">
+            <span className="tag text-[1.75rem]">−{formatPercent(item.discountPercent)}</span>
+            {(fresh || lowest) && <span className="max-w-32 text-balance text-[0.8rem] font-medium leading-tight text-stage-ink">{lowest ? 'Найнижча ціна за 30 днів' : 'Ціна щойно впала'}</span>}
+          </p>
           {/* Дії праворуч від фото, як у відеострічках */}
-          <div className="absolute right-0 top-1/2 flex -translate-y-1/2 flex-col gap-3 sm:-right-12">
+          <div className="absolute right-2 top-1/2 flex -translate-y-1/2 flex-col gap-4 sm:-right-20">
             <RailButton label="Цікаво" active={liked} onClick={() => onSignal(item, liked ? 'unlike' : 'like')}>
               <HeartIcon size={22} filled={liked} />
             </RailButton>
@@ -125,38 +117,31 @@ function Slide({ item, index, liked, near, onSignal, onNotInterested }: SlidePro
           </div>
         </div>
 
-        <div className="min-w-0 pt-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-3">
+        <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-0 sm:pt-6">
+          <p className="text-sm text-ink-3">
             {item.category.name} · {formatShops(item.shopsCount)}
           </p>
-          <h2 className="mt-1 line-clamp-3 text-lg font-bold leading-snug text-balance text-ink">{item.name}</h2>
-          <p className="mt-2 flex flex-wrap items-baseline gap-x-2.5">
-            <span className="tabular text-3xl font-extrabold tracking-tight text-ink">{formatPrice(item.bestPrice)}</span>
-            <span className="tabular text-sm font-semibold text-accent">економія {formatPrice(item.discountAmount)}</span>
-          </p>
-          <p className="tabular text-sm text-ink-3">
-            зазвичай {formatPrice(item.basePrice)}
+          <h2 className="mt-1 line-clamp-2 text-pretty text-lg font-medium leading-snug sm:text-xl sm:leading-snug">{item.name}</h2>
+          <div className="mt-3 flex items-end justify-between gap-4">
+            <p className="price text-[2.6rem] sm:text-[3.25rem]">{formatPrice(item.bestPrice)}</p>
+            <PriceBars values={item.sparkline} base={item.basePrice} label="Найкраща ціна за 30 днів" height={40} className="mb-0.5 shrink-0" />
+          </div>
+          <p className="mt-2 text-sm text-ink-3">
+            зазвичай {formatPrice(item.basePrice)}, економія {formatPrice(item.discountAmount)}
             {item.bestShopsCount > 1 && ` · така ціна в ${item.bestShopsCount} магазинах`}
           </p>
-          <Sparkline values={item.sparkline} label="Найкраща ціна за 30 днів" className="mt-2 h-9 w-full max-w-60" />
-        </div>
 
-        <div className="flex gap-2">
-          {item.bestUrl ? (
-            <a
-              href={item.bestUrl}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              onClick={() => onSignal(item, 'open')}
-              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[0.95rem] font-bold text-accent-ink shadow-sm transition-opacity hover:opacity-90"
-            >
-              До магазину · {item.bestShop.name}
-              <ExternalIcon size={18} />
-            </a>
-          ) : null}
-          <Link to={`/product/${item.id}`} onClick={() => onSignal(item, 'open')} className="inline-flex min-h-12 items-center justify-center rounded-full border border-line bg-surface/85 px-5 text-sm font-semibold text-ink backdrop-blur transition-colors hover:border-ink-3">
-            Історія ціни
-          </Link>
+          <div className="mt-4 flex gap-2 sm:mt-6">
+            {item.bestUrl ? (
+              <a href={item.bestUrl} target="_blank" rel="noopener noreferrer nofollow" onClick={() => onSignal(item, 'open')} className="btn btn-primary min-h-13 min-w-0 flex-1">
+                <span className="truncate">До магазину · {item.bestShop.name}</span>
+                <ExternalIcon size={16} strokeWidth={2} className="shrink-0" />
+              </a>
+            ) : null}
+            <Link to={`/product/${item.id}`} onClick={() => onSignal(item, 'open')} className="btn btn-soft min-h-13 shrink-0">
+              Історія ціни
+            </Link>
+          </div>
         </div>
       </div>
     </section>
@@ -166,13 +151,13 @@ function Slide({ item, index, liked, near, onSignal, onNotInterested }: SlidePro
 function EndSlide({ onRestart }: { onRestart: () => void }) {
   return (
     <section className="flex h-full snap-start flex-col items-center justify-center gap-4 px-6 text-center">
-      <p className="text-2xl font-bold text-balance text-ink">Ви переглянули всі знижки на сьогодні</p>
-      <p className="max-w-sm text-ink-2">Нові з'являються щодня після оновлення цін. А поки можна переглянути ще раз або пошукати в каталозі.</p>
+      <p className="display max-w-md text-balance text-[2.3rem] sm:text-5xl">Ви переглянули всі знижки на сьогодні</p>
+      <p className="max-w-sm text-pretty text-ink-2">Нові з'являються щодня після оновлення цін. А поки можна переглянути ще раз або пошукати в каталозі.</p>
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={onRestart} className="min-h-12 rounded-full bg-accent px-5 font-bold text-accent-ink">
+        <button type="button" onClick={onRestart} className="btn btn-primary min-h-12">
           Ще раз
         </button>
-        <Link to="/catalog" className="inline-flex min-h-12 items-center rounded-full border border-line bg-surface px-5 font-semibold text-ink">
+        <Link to="/catalog" className="btn btn-soft min-h-12">
           Каталог
         </Link>
       </div>
@@ -180,7 +165,7 @@ function EndSlide({ onRestart }: { onRestart: () => void }) {
   )
 }
 
-const choiceClass = 'flex min-h-12 w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 text-left text-[0.95rem] font-semibold text-ink transition-colors hover:border-ink-3'
+const choiceClass = 'flex min-h-15 w-full items-center gap-3 rounded-2xl bg-surface-2 px-4 py-2 text-left font-medium leading-snug transition-colors hover:bg-surface-3'
 
 /** «Що саме не так?»: відповідь вчить стрічку лише названої ознаки, а не всього підряд */
 function WhySheet({ item, onPick }: { item: FeedItemDto | null; onPick: (reason: NotInterestedReason) => void }) {
@@ -201,7 +186,7 @@ function WhySheet({ item, onPick }: { item: FeedItemDto | null; onPick: (reason:
       title="Що саме не так?"
       onClose={close}
       footer={
-        <button type="button" onClick={close} className="min-h-11 w-full rounded-full text-sm font-semibold text-ink-2 hover:bg-surface-2">
+        <button type="button" onClick={close} className="btn btn-soft min-h-12 w-full">
           Пропустити
         </button>
       }
@@ -212,7 +197,7 @@ function WhySheet({ item, onPick }: { item: FeedItemDto | null; onPick: (reason:
             <button type="button" className={choiceClass} onClick={() => onPick(o.reason)}>
               <span className="min-w-0 flex-1">
                 {o.label}
-                <span className="block text-xs font-normal text-ink-3">{o.hint}</span>
+                <span className="mt-0.5 block text-[0.8rem] font-normal text-ink-3">{o.hint}</span>
               </span>
             </button>
           </li>
@@ -226,18 +211,17 @@ const KIND_NAME: Record<string, string> = { cat: 'категорія', grp: 'р�
 
 function InterestChip({ i, onRemove }: { i: Interest; onRemove: () => void }) {
   return (
-    <li className="flex items-center gap-1 rounded-full border border-line bg-surface py-1 pl-3 pr-1 text-sm">
+    <li className="flex items-center gap-1.5 rounded-[0.8rem] bg-surface-2 py-1 pl-3.5 pr-1 text-sm">
       <span className="text-ink-3">{KIND_NAME[i.kind]}:</span>
       <span className="font-semibold text-ink">{i.label}</span>
-      <button type="button" onClick={onRemove} aria-label={`Забути: ${i.label}`} className="grid size-7 place-items-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink">
+      <button type="button" onClick={onRemove} aria-label={`Забути: ${i.label}`} className="grid size-8 place-items-center rounded-[0.6rem] text-ink-3 hover:bg-surface-3 hover:text-ink">
         <CloseIcon size={16} />
       </button>
     </li>
   )
 }
 
-const chipClass = (active: boolean) =>
-  `tabular inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors ${active ? 'border-transparent bg-accent text-accent-ink' : 'border-line bg-surface text-ink hover:border-ink-3'}`
+const chipClass = (active: boolean) => `btn min-h-10 gap-1.5 px-3.5 font-medium! ${active ? 'btn-primary' : 'btn-soft'}`
 
 /** «До якої ціни показувати?»: готові межі з кількістю знижок у кожній і своє число */
 function BudgetPicker({ value, pool, onChange }: { value: number | null; pool: FeedItemDto[]; onChange: (max: number | null) => void }) {
@@ -251,7 +235,7 @@ function BudgetPicker({ value, pool, onChange }: { value: number | null; pool: F
             <button type="button" aria-pressed={value === b} onClick={() => onChange(b)} className={chipClass(value === b)}>
               {value === b && <CheckIcon size={14} />}
               до {formatPrice(b)}
-              <span className={value === b ? 'opacity-80' : 'text-ink-3'}>· {countUpTo(b)}</span>
+              <span className={`text-[0.8rem] ${value === b ? 'opacity-70' : 'text-ink-3'}`}>{formatNumber(countUpTo(b))}</span>
             </button>
           </li>
         ))}
@@ -270,7 +254,7 @@ function BudgetPicker({ value, pool, onChange }: { value: number | null; pool: F
           if (n >= 100) onChange(n)
         }}
       >
-        <label htmlFor="own-budget" className="shrink-0 text-sm text-ink-2">
+        <label htmlFor="own-budget" className="shrink-0 text-[0.95rem] text-ink-2">
           Своя межа, ₴
         </label>
         <input
@@ -280,13 +264,13 @@ function BudgetPicker({ value, pool, onChange }: { value: number | null; pool: F
           value={own}
           onChange={(e) => setOwn(e.target.value.replace(/[^\d\s]/g, ''))}
           placeholder="напр. 7000"
-          className="tabular h-10 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm text-ink outline-none focus:border-ink-3"
+          className="field h-11 flex-1 px-4 text-[0.95rem] outline-none placeholder:text-ink-3"
         />
-        <button type="submit" className="h-10 shrink-0 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-ink-3">
+        <button type="submit" className="btn btn-soft shrink-0">
           OK
         </button>
       </form>
-      <p className="text-xs text-ink-3">Дорожчих знижок у стрічці не буде зовсім. Число біля межі — скільки знижок у неї вкладається сьогодні.</p>
+      <p className="text-[0.8rem] leading-snug text-ink-3">Дорожчих знижок у стрічці не буде зовсім. Число біля межі — скільки знижок у неї вкладається сьогодні.</p>
     </div>
   )
 }
@@ -298,7 +282,7 @@ function BudgetSheet({ open, value, pool, onChange, onClose }: { open: boolean; 
       title="До якої ціни показувати?"
       onClose={onClose}
       footer={
-        <button type="button" onClick={onClose} className="min-h-11 w-full rounded-full bg-accent text-sm font-bold text-accent-ink">
+        <button type="button" onClick={onClose} className="btn btn-primary min-h-12 w-full">
           Готово
         </button>
       }
@@ -338,10 +322,10 @@ function WelcomeSheet({ pool, onDone }: { pool: FeedItemDto[]; onDone: (max: num
       onClose={() => onDone(null, [])}
       footer={
         <div className="flex gap-2">
-          <button type="button" onClick={() => (step === 0 ? onDone(null, []) : finish())} className="min-h-11 flex-1 rounded-full border border-line text-sm font-semibold text-ink hover:border-ink-3">
+          <button type="button" onClick={() => (step === 0 ? onDone(null, []) : finish())} className="btn btn-soft min-h-12 flex-1">
             Пропустити
           </button>
-          <button type="button" onClick={() => (step === 0 ? setStep(1) : finish())} className="min-h-11 flex-1 rounded-full bg-accent text-sm font-bold text-accent-ink">
+          <button type="button" onClick={() => (step === 0 ? setStep(1) : finish())} className="btn btn-primary min-h-12 flex-1">
             {step === 0 ? 'Далі' : picked.size ? 'Показати знижки' : 'Показати все'}
           </button>
         </div>
@@ -349,7 +333,7 @@ function WelcomeSheet({ pool, onDone }: { pool: FeedItemDto[]; onDone: (max: num
     >
       {step === 0 ? (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-ink-2">Налаштуємо стрічку під вас. Усе можна змінити будь-коли кнопками вгорі.</p>
+          <p className="text-pretty text-ink-2">Налаштуємо стрічку під вас. Усе можна змінити будь-коли кнопками вгорі.</p>
           <BudgetPicker
             value={max}
             pool={pool}
@@ -361,7 +345,7 @@ function WelcomeSheet({ pool, onDone }: { pool: FeedItemDto[]; onDone: (max: num
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-ink-2">Виберіть кілька категорій: їх буде більше. Решту теж іноді показуватимемо, раптом там щось вартісне.</p>
+          <p className="text-pretty text-ink-2">Виберіть кілька категорій: їх буде більше. Решту теж іноді показуватимемо, раптом там щось вартісне.</p>
           <ul className="flex flex-wrap gap-2">
             {categories.map((c) => {
               const on = picked.has(c.slug)
@@ -380,7 +364,7 @@ function WelcomeSheet({ pool, onDone }: { pool: FeedItemDto[]; onDone: (max: num
                   >
                     {on && <CheckIcon size={14} />}
                     {c.name}
-                    <span className={on ? 'opacity-80' : 'text-ink-3'}>· {c.count}</span>
+                    <span className={`text-[0.8rem] ${on ? 'opacity-70' : 'text-ink-3'}`}>{formatNumber(c.count)}</span>
                   </button>
                 </li>
               )
@@ -413,19 +397,19 @@ function SettingsSheet({ open, profile, pool, today, onChange, onClose }: { open
       onClose={onClose}
       footer={
         <div className="flex gap-2">
-          <button type="button" onClick={() => onChange({ ...emptyProfile(), seen: profile.seen, hinted: true, onboarded: true })} className="min-h-11 flex-1 rounded-full border border-line text-sm font-semibold text-ink hover:border-ink-3">
+          <button type="button" onClick={() => onChange({ ...emptyProfile(), seen: profile.seen, hinted: true, onboarded: true })} className="btn btn-soft min-h-12 flex-1">
             Почати з нуля
           </button>
-          <button type="button" onClick={onClose} className="min-h-11 flex-1 rounded-full bg-accent text-sm font-bold text-accent-ink">
+          <button type="button" onClick={onClose} className="btn btn-primary min-h-12 flex-1">
             Готово
           </button>
         </div>
       }
     >
-      <div className="flex flex-col gap-5 text-sm">
-        <p className="text-ink-2">Стрічка вчиться на тому, що ви дивитесь, відкриваєте й позначаєте. Це зберігається лише у вашому браузері.</p>
+      <div className="flex flex-col gap-7">
+        <p className="text-pretty text-ink-2">Стрічка вчиться на тому, що ви дивитесь, відкриваєте й позначаєте. Це зберігається лише у вашому браузері.</p>
         <section>
-          <h3 className="mb-2 font-bold text-ink">Вам цікаво</h3>
+          <h3 className="mb-3 font-semibold">Вам цікаво</h3>
           {likes.length ? (
             <ul className="flex flex-wrap gap-2">
               {likes.map((i) => (
@@ -433,12 +417,12 @@ function SettingsSheet({ open, profile, pool, today, onChange, onClose }: { open
               ))}
             </ul>
           ) : (
-            <p className="text-ink-3">Поки нічого певного: погортайте трохи або виберіть категорії нижче.</p>
+            <p className="text-[0.95rem] text-ink-3">Поки нічого певного: погортайте трохи або виберіть категорії нижче.</p>
           )}
         </section>
         {dislikes.length > 0 && (
           <section>
-            <h3 className="mb-2 font-bold text-ink">Показуємо менше</h3>
+            <h3 className="mb-3 font-semibold">Показуємо менше</h3>
             <ul className="flex flex-wrap gap-2">
               {dislikes.map((i) => (
                 <InterestChip key={i.feature} i={i} onRemove={() => onChange(forgetFeature(profile, i.feature))} />
@@ -447,14 +431,14 @@ function SettingsSheet({ open, profile, pool, today, onChange, onClose }: { open
           </section>
         )}
         <section>
-          <h3 className="mb-2 font-bold text-ink">Що вам цікаво?</h3>
+          <h3 className="mb-3 font-semibold">Що вам цікаво?</h3>
           <ul className="flex flex-wrap gap-2">
             {categories.map((c) => {
               const f = `cat:${c.slug}`
               const active = on(f)
               return (
                 <li key={c.slug}>
-                  <button type="button" aria-pressed={active} onClick={() => onChange(setInterest(profile, f, c.name, !active, today))} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 font-medium transition-colors ${active ? 'border-transparent bg-accent text-accent-ink' : 'border-line bg-surface text-ink hover:border-ink-3'}`}>
+                  <button type="button" aria-pressed={active} onClick={() => onChange(setInterest(profile, f, c.name, !active, today))} className={chipClass(active)}>
                     {active && <CheckIcon size={14} />}
                     {c.name}
                   </button>
@@ -464,7 +448,7 @@ function SettingsSheet({ open, profile, pool, today, onChange, onClose }: { open
           </ul>
         </section>
         <section>
-          <h3 className="mb-2 font-bold text-ink">До якої ціни показувати</h3>
+          <h3 className="mb-3 font-semibold">До якої ціни показувати</h3>
           <BudgetPicker value={profile.maxPrice ?? null} pool={pool} onChange={(max) => onChange({ ...profile, maxPrice: max })} />
         </section>
       </div>
@@ -657,15 +641,15 @@ export function ReelsPage() {
   return (
     <div className="fixed inset-0 z-40 bg-canvas text-ink">
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 px-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Link to="/" className="pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface/85 pl-2.5 pr-4 text-sm font-semibold backdrop-blur hover:border-ink-3">
-          <ArrowLeftIcon size={18} />
+        <Link to="/" className="btn pointer-events-auto min-h-10 gap-1.5 bg-canvas pl-2.5 pr-3 min-[360px]:pl-3 min-[360px]:pr-4 sm:btn-soft">
+          <ArrowLeftIcon size={18} strokeWidth={2} />
           Знижки
         </Link>
         <div className="pointer-events-auto flex items-center gap-2">
-          <button type="button" onClick={() => setBudgetOpen(true)} aria-label="Межа ціни" className="tabular inline-flex h-10 items-center rounded-full border border-line bg-surface/85 px-4 text-sm font-semibold backdrop-blur hover:border-ink-3">
+          <button type="button" onClick={() => setBudgetOpen(true)} aria-label="Межа ціни" className="btn min-h-10 whitespace-nowrap bg-canvas px-3 min-[360px]:px-4 sm:btn-soft">
             {profile.maxPrice ? `до ${formatPrice(profile.maxPrice)}` : 'Будь-яка ціна'}
           </button>
-          <button type="button" onClick={() => setSettings(true)} aria-label="Налаштування стрічки" title="Налаштування стрічки" className="grid size-10 place-items-center rounded-full border border-line bg-surface/85 backdrop-blur hover:border-ink-3">
+          <button type="button" onClick={() => setSettings(true)} aria-label="Налаштування стрічки" title="Налаштування стрічки" className="btn min-h-10 w-10 bg-canvas px-0! sm:btn-soft">
             <FilterIcon size={18} />
           </button>
         </div>
@@ -673,13 +657,15 @@ export function ReelsPage() {
 
       {isLoading && <div className="grid h-full place-items-center text-ink-3">Підбираємо знижки…</div>}
       {isError && (
-        <div className="grid h-full place-items-center px-6 text-center">
-          <div>
-            <p className="font-semibold">Не вдалося завантажити знижки</p>
-            <button type="button" onClick={() => refetch()} className="mt-3 min-h-11 rounded-full bg-accent px-5 font-semibold text-accent-ink">
-              Спробувати ще раз
-            </button>
-          </div>
+        <div className="mx-auto grid h-full max-w-2xl content-center px-4">
+          <Notice
+            title="Не вдалося завантажити знижки"
+            action={
+              <button type="button" onClick={() => refetch()} className="btn btn-primary">
+                Спробувати ще раз
+              </button>
+            }
+          />
         </div>
       )}
 
@@ -695,18 +681,18 @@ export function ReelsPage() {
       {/* Кнопки гортання для комп'ютера */}
       {pool && items.length > 0 && (
         <div className="absolute right-4 top-1/2 hidden -translate-y-1/2 flex-col gap-2 lg:flex">
-          <button type="button" aria-label="Попередня знижка" onClick={() => goTo(Math.max(0, active - 1))} disabled={active === 0} className="grid size-11 place-items-center rounded-full border border-line bg-surface text-ink disabled:opacity-40">
+          <button type="button" aria-label="Попередня знижка" onClick={() => goTo(Math.max(0, active - 1))} disabled={active === 0} className="btn btn-soft size-12 px-0! disabled:opacity-40">
             <ArrowUpIcon />
           </button>
-          <button type="button" aria-label="Наступна знижка" onClick={() => goTo(active + 1)} className="grid size-11 place-items-center rounded-full border border-line bg-surface text-ink">
+          <button type="button" aria-label="Наступна знижка" onClick={() => goTo(active + 1)} className="btn btn-soft size-12 px-0!">
             <ArrowDownIcon />
           </button>
         </div>
       )}
 
       {hint && items.length > 1 && active === 0 && (
-        <div className="pointer-events-none absolute inset-x-0 top-[38%] flex justify-center">
-          <p className="flex animate-bounce items-center gap-2 rounded-full bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas shadow-lg">
+        <div className="pointer-events-none absolute inset-x-0 top-[13%] flex justify-center" aria-hidden="true">
+          <p className="flex animate-bounce items-center gap-2 rounded-[0.8rem] bg-ink px-4 py-2.5 text-[0.95rem] font-semibold text-canvas shadow-float">
             <ArrowUpIcon size={18} />
             Гортайте вгору
           </p>
@@ -714,7 +700,7 @@ export function ReelsPage() {
       )}
 
       {toast && (
-        <p role="status" className="absolute inset-x-4 top-16 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-full bg-ink px-4 py-2 text-center text-sm font-semibold text-canvas shadow-lg">
+        <p role="status" className="anim-rise absolute inset-x-4 top-16 z-10 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-[0.8rem] bg-ink px-4 py-2.5 text-center text-[0.95rem] font-medium text-canvas shadow-float">
           {toast}
         </p>
       )}

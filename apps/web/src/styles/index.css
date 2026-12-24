@@ -2,24 +2,31 @@
 @import 'tailwindcss';
 
 /*
- * Вигляд: спокійний холодний нейтральний фон, один акцент (глибокий зелений:
- * «перевірено»), червоний лише для відсіяного. Дані та числа в центрі,
- * решта мовчить. Усі кольори це токени; темна тема перевизначає лише їх.
+ * Вигляд: чорне на білому, фото товарів на світлій плитці, кнопки й вибране чорні.
+ * Єдиний яскравий колір — жовтий цінник (--tag). Його дістає лише справжня знижка: побачив жовте,
+ * отже ціна справді впала. Червоний (--bad) лише для дутих знижок. Темна тема перевизначає самі токени.
  */
 :root {
-  --canvas: #f4f6f8;
+  --canvas: #ffffff;
   --surface: #ffffff;
-  --surface-2: #eceff3;
-  --line: #dfe3e8;
-  --ink: #12171c;
-  --ink-2: #4a535d;
-  --ink-3: #66707c;
-  --accent: #0a7466;
-  --accent-ink: #ffffff;
-  --accent-weak: #e0f2ef;
-  --bad: #b42318;
-  --bad-weak: #fdeceb;
-  --focus: #1f6feb;
+  --surface-2: #f3f4f6;
+  --surface-3: #e7e9ec;
+  --line: #e4e6e9;
+  --ink: #0b0c0e;
+  --ink-2: #50555c;
+  --ink-3: #696f77;
+  /* Під фото: магазини знімають товари на білому, тож плитка світла в обох темах */
+  --stage: #f3f4f6;
+  --stage-ink: #696f77;
+  --tag: #ffe100;
+  --tag-ink: #0b0c0e;
+  --tag-ink-2: #4d4400;
+  --bad: #c8290f;
+  --bad-weak: #fdede9;
+  --focus: #0a58ff;
+  --shade: rgb(11 12 14 / 0.45);
+  --float: 0 1px 2px rgb(11 12 14 / 0.06), 0 16px 48px -12px rgb(11 12 14 / 0.22);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Графіки: лінії магазинів (палітра перевірена валідатором) */
   --c-shop-1: #2a78d6;
@@ -32,25 +39,26 @@
   --c-shop-8: #00a3b4;
   --c-shop-9: #9c6b3f;
 
-  --font-sans: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --canvas: #0e1114;
-    --surface: #161a1e;
-    --surface-2: #1f252b;
-    --line: #2b323a;
-    --ink: #eef1f4;
-    --ink-2: #b6bec8;
-    --ink-3: #8c96a2;
-    --accent: #45c4af;
-    --accent-ink: #06201b;
-    --accent-weak: #11302b;
-    --bad: #ff8f85;
-    --bad-weak: #3a1f1d;
-    --focus: #6ea8ff;
+    --canvas: #0b0c0e;
+    --surface: #16181b;
+    --surface-2: #1b1e22;
+    --surface-3: #272b30;
+    --line: #272b30;
+    --ink: #f5f6f7;
+    --ink-2: #bcc1c8;
+    --ink-3: #9097a0;
+    --stage: #dfe2e5;
+    --stage-ink: #545a62;
+    --bad: #ff8570;
+    --bad-weak: #371811;
+    --focus: #7aa7ff;
+    --shade: rgb(0 0 0 / 0.65);
+    --float: 0 0 0 1px #2c3036, 0 16px 48px -12px rgb(0 0 0 / 0.8);
     --c-shop-1: #3987e5;
     --c-shop-2: #d95926;
     --c-shop-3: #199e70;
@@ -65,19 +73,21 @@
 }
 
 :root[data-theme='dark'] {
-  --canvas: #0e1114;
-  --surface: #161a1e;
-  --surface-2: #1f252b;
-  --line: #2b323a;
-  --ink: #eef1f4;
-  --ink-2: #b6bec8;
-  --ink-3: #8c96a2;
-  --accent: #45c4af;
-  --accent-ink: #06201b;
-  --accent-weak: #11302b;
-  --bad: #ff8f85;
-  --bad-weak: #3a1f1d;
-  --focus: #6ea8ff;
+  --canvas: #0b0c0e;
+  --surface: #16181b;
+  --surface-2: #1b1e22;
+  --surface-3: #272b30;
+  --line: #272b30;
+  --ink: #f5f6f7;
+  --ink-2: #bcc1c8;
+  --ink-3: #9097a0;
+  --stage: #dfe2e5;
+  --stage-ink: #545a62;
+  --bad: #ff8570;
+  --bad-weak: #371811;
+  --focus: #7aa7ff;
+  --shade: rgb(0 0 0 / 0.65);
+  --float: 0 0 0 1px #2c3036, 0 16px 48px -12px rgb(0 0 0 / 0.8);
   --c-shop-1: #3987e5;
   --c-shop-2: #d95926;
   --c-shop-3: #199e70;
@@ -94,48 +104,233 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --color-accent-weak: var(--accent-weak);
+  --color-stage: var(--stage);
+  --color-stage-ink: var(--stage-ink);
+  --color-tag: var(--tag);
+  --color-tag-ink: var(--tag-ink);
+  --color-tag-ink-2: var(--tag-ink-2);
   --color-bad: var(--bad);
   --color-bad-weak: var(--bad-weak);
-  --font-sans: var(--font-sans);
+  --shadow-float: var(--float);
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
+@theme {
+  --font-sans: 'Fixel', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
-body {
-  margin: 0;
-  background: var(--canvas);
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-stretch: 87.5%;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  /* Видимий фокус для клавіатури */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--tag);
+    color: var(--tag-ink);
+  }
+
+  /* Прапорці: квадрат, що стає чорним із галочкою */
+  input[type='checkbox'] {
+    appearance: none;
+    display: grid;
+    flex-shrink: 0;
+    place-content: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1.5px solid var(--ink-3);
+    border-radius: 5px;
+    background: var(--canvas);
+    cursor: pointer;
+    transition:
+      background-color 0.12s,
+      border-color 0.12s;
+  }
+  input[type='checkbox']::before {
+    content: '';
+    width: 0.65rem;
+    height: 0.65rem;
+    background: var(--canvas);
+    clip-path: polygon(14% 44%, 0 60%, 40% 95%, 100% 20%, 84% 6%, 38% 65%);
+    transform: scale(0);
+    transition: transform 0.12s;
+  }
+  input[type='checkbox']:checked {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+  input[type='checkbox']:checked::before {
+    transform: scale(1);
+  }
+  @media (forced-colors: active) {
+    input[type='checkbox'] {
+      appearance: auto;
+    }
+  }
+
+  /* iPhone збільшує сторінку, якщо в полі дрібніший за 16px текст */
+  @supports (-webkit-touch-callout: none) {
+    input,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Хрестик браузера в полях пошуку: у нас свій */
+  input[type='search']::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}
+
+/* Заголовки: ширший накреслений варіант шрифту й щільний набір */
+@utility display {
+  font-family: 'Fixel Hryvnia', var(--font-sans);
+  font-stretch: 100%;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+/* Ціна: великі цифри й менший знак гривні */
+@utility price {
+  font-family: 'Fixel Hryvnia', var(--font-sans);
+  font-stretch: 100%;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Жовтий цінник: лише справжня знижка */
+@utility tag {
+  display: inline-block;
+  border-radius: 7px;
+  background: var(--tag);
+  padding: 0.3em 0.45em 0.28em;
+  color: var(--tag-ink);
+  font-stretch: 100%;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@utility btn {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.8rem;
+  padding-inline: 1.1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    opacity 0.15s,
+    transform 0.15s var(--ease-out-soft);
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+@utility btn-primary {
+  background: var(--ink);
+  color: var(--canvas);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--ink) 84%, var(--canvas));
+    }
+  }
+}
+@utility btn-soft {
+  background: var(--surface-2);
   color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--surface-3);
+    }
+  }
 }
 
-/* Видимий фокус для клавіатури */
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: 6px;
+/* Поля вводу й випадні списки */
+@utility field {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  border-radius: 0.8rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
+  &:focus-within {
+    background: var(--canvas);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  & input {
+    outline: none;
+  }
 }
 
-h1,
-h2,
-h3 {
-  text-wrap: balance;
+/* Посилання в тексті: чорне, підкреслене жовтим маркером */
+@utility link {
+  color: var(--ink);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--tag);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
 }
 
-/* Числа в стовпцях вирівнюються, великі ціни лишаються пропорційними */
-.tabular {
-  font-variant-numeric: tabular-nums;
+/* Плитка під фото. Біле тло знімка зливається з плиткою, лишається сам товар; майже біле спершу стає білим */
+@utility stage {
+  isolation: isolate;
+  background: var(--stage);
+  color: var(--stage-ink);
+  & img {
+    filter: brightness(1.05) var(--stage-filter, );
+    mix-blend-mode: multiply;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -143,19 +338,20 @@ h3 {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }
 
 /* Під час оновлення даних стрічка не стрибає, лише тьмяніє */
 .is-refetching {
-  opacity: 0.55;
+  opacity: 0.5;
   transition: opacity 0.15s;
 }
 
 @keyframes pulse-soft {
   50% {
-    opacity: 0.55;
+    opacity: 0.5;
   }
 }
 .skeleton {
@@ -163,24 +359,77 @@ h3 {
   animation: pulse-soft 1.4s ease-in-out infinite;
 }
 
-/* Гра: розв'язка з'являється, а лінія ціни малюється зліва направо */
-@keyframes game-pop {
+/* Лінія під шапкою з'являється, щойно сторінку прогорнули */
+.site-header {
+  border-bottom: 1px solid var(--line);
+}
+@supports (animation-timeline: scroll()) {
+  .site-header {
+    animation: header-line linear both;
+    animation-timeline: scroll();
+    animation-range: 0 32px;
+  }
+}
+@keyframes header-line {
+  from {
+    border-color: transparent;
+  }
+}
+
+/* Панелі: на телефоні виїжджають знизу, на комп'ютері проявляються */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes rise {
   from {
     opacity: 0;
     transform: translateY(8px);
   }
 }
-.game-pop {
-  animation: game-pop 0.25s ease-out;
-}
-@keyframes game-draw {
+@keyframes fade {
   from {
-    clip-path: inset(-10px 100% -10px 0);
-  }
-  to {
-    clip-path: inset(-10px 0 -10px 0);
+    opacity: 0;
   }
 }
-.game-draw {
-  animation: game-draw 1s 0.15s ease-out both;
+.anim-fade {
+  animation: fade 0.2s ease-out;
+}
+.anim-rise {
+  animation: rise 0.25s var(--ease-out-soft);
+}
+.anim-sheet {
+  animation: sheet-up 0.32s var(--ease-out-soft);
+}
+@media (width >= 40rem) {
+  .anim-sheet {
+    animation-name: rise;
+  }
+}
+
+/* Смужки ціни виростають зліва направо: видно, як ціна трималась і впала */
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.bars-grow :is(rect, span) {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bar-grow 0.5s var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--i) * 14ms);
+}
+.bars-grow span {
+  transform-box: border-box;
+}
+
+/* Гра: колір заливає цінник знизу вгору */
+@keyframes label-fill {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+.label-fill {
+  animation: label-fill 0.45s var(--ease-out-soft);
 }

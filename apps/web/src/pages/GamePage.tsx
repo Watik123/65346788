@@ -5,6 +5,7 @@ import { isStaticMode } from '../api/client'
 import { GameChart } from '../components/GameChart'
 import { CheckIcon, CloseIcon } from '../components/icons'
 import { Media } from '../components/Media'
+import { Notice } from '../components/Notice'
 import { answerRound, loadGame, saveGame, startGame } from '../lib/game'
 import { useGame } from '../lib/queries'
 
@@ -46,11 +47,11 @@ function useSwipe(onAnswer: (real: boolean) => void, enabled: boolean) {
 
 function Progress({ rounds, answers, current }: { rounds: GameRoundDto[]; answers: boolean[]; current: number }) {
   return (
-    <ol className="flex gap-1.5" aria-label={`Товар ${current + 1} з ${rounds.length}`}>
+    <ol className="flex gap-1" aria-label={`Товар ${current + 1} з ${rounds.length}`}>
       {rounds.map((r, i) => {
         const answer = answers[i]
-        const tone = answer === undefined ? (i === current ? 'bg-ink-3' : 'bg-line') : answer === r.real ? 'bg-accent' : 'bg-bad'
-        return <li key={r.id} className={`h-1.5 flex-1 rounded-full ${tone}`} />
+        const tone = answer === undefined ? (i === current ? 'bg-ink' : 'bg-surface-3') : answer === r.real ? 'bg-tag' : 'bg-bad'
+        return <li key={r.id} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${tone}`} />
       })}
     </ol>
   )
@@ -84,53 +85,56 @@ function Round({ round, answer, last, onAnswer, onNext }: { round: GameRoundDto;
     <>
       <div
         {...handlers}
-        className={`relative mt-4 select-none overflow-hidden rounded-3xl border border-line bg-surface shadow-md ${open ? '' : 'cursor-grab touch-pan-y active:cursor-grabbing'} ${dragging ? '' : 'transition-transform duration-200'}`}
+        className={`relative mt-4 select-none overflow-hidden rounded-3xl bg-surface-2 ${open ? '' : 'cursor-grab touch-pan-y active:cursor-grabbing'} ${dragging ? '' : 'transition-transform duration-300 ease-(--ease-out-soft)'}`}
         style={dx ? { transform: `translateX(${dx}px) rotate(${dx / 28}deg)` } : undefined}
       >
         {!open &&
           ([
-            [false, 'Наїбалово', 'right-4 rotate-6 border-bad text-bad'],
-            [true, 'Знижка', 'left-4 -rotate-6 border-accent text-accent'],
+            [false, 'Наїбалово', 'right-5 rotate-6 bg-tag-ink text-white'],
+            [true, 'Знижка', 'left-5 -rotate-6 bg-tag text-tag-ink'],
           ] as const).map(([real, label, cls]) => (
-            <span key={label} aria-hidden="true" className={`absolute top-5 z-10 rounded-xl border-4 bg-surface px-3 py-1 text-xl font-extrabold uppercase ${cls}`} style={{ opacity: Math.min(1, Math.max(0, (real ? dx : -dx) / SWIPE)) }}>
+            <span key={label} aria-hidden="true" className={`display absolute top-5 z-10 rounded-xl px-3.5 py-2.5 text-3xl ${cls}`} style={{ opacity: Math.min(1, Math.max(0, (real ? dx : -dx) / SWIPE)) }}>
               {label}
             </span>
           ))}
-        <div className={`pointer-events-none bg-white p-4 transition-[height] duration-300 ${open ? 'h-28' : 'h-[clamp(8rem,calc(100dvh-29rem),20rem)]'}`}>
-          <Media imageUrl={round.imageUrl} alt="" categorySlug={round.category.slug} brand={round.brand} className="size-full !bg-white" />
+        <div className={`stage pointer-events-none transition-[height] duration-500 ease-(--ease-out-soft) ${open ? 'h-24 sm:h-32' : 'h-[clamp(8rem,calc(100dvh-28rem),20rem)]'}`}>
+          <Media imageUrl={round.imageUrl} alt="" categorySlug={round.category.slug} brand={round.brand} pad={open ? 'p-3' : 'p-6'} className="size-full" />
         </div>
-        <div className="p-4 sm:p-5">
-          <h2 className="line-clamp-2 text-lg font-bold leading-snug">{round.name}</h2>
-          <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
-            <span className="tabular text-3xl font-extrabold tracking-tight">{formatPrice(round.price)}</span>
-            <s className="tabular text-lg text-ink-3">{formatPrice(round.oldPrice)}</s>
-            <span className="tabular rounded-full bg-surface-2 px-2.5 py-0.5 text-sm font-bold">−{formatPercent(round.claimedPercent)}</span>
+        {/* Цінник: після відповіді жовтіє, лише якщо знижка справжня */}
+        <div className={`relative isolate p-5 transition-colors duration-300 ${open && round.real ? 'text-tag-ink' : ''}`}>
+          {open && <span className={`label-fill absolute inset-0 -z-10 ${round.real ? 'bg-tag' : 'bg-bad-weak'}`} aria-hidden="true" />}
+          <h2 className="line-clamp-2 text-lg font-medium leading-snug">{round.name}</h2>
+          <p className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+            <span className="price text-[2.75rem]">{formatPrice(round.price)}</span>
+            <span className="flex items-center gap-2.5 pb-1">
+              <s className={`price text-lg font-medium! ${open ? 'opacity-70' : 'text-ink-3'}`}>{formatPrice(round.oldPrice)}</s>
+              <span className="rounded-[7px] border-[1.5px] border-current px-1.5 py-1 text-sm font-bold leading-none">−{formatPercent(round.claimedPercent)}</span>
+            </span>
           </p>
           {open && (
-            <div className="game-pop mt-4">
-              <p role="status" className={`flex items-center gap-2 font-bold ${right ? 'text-accent' : 'text-bad'}`}>
-                {right ? <CheckIcon size={20} /> : <CloseIcon size={20} />}
+            <div className="anim-rise mt-5">
+              <p role="status" className={`display text-[1.6rem] ${round.real ? '' : 'text-bad'}`}>
                 {right ? 'Вгадано!' : 'Мимо.'} {round.real ? 'Це справжня знижка' : 'Це наїбалово'}
               </p>
+              <p className="mt-2 text-pretty text-[0.95rem] leading-snug">{gameFact(round)}</p>
               <div className="mt-4">
                 <GameChart round={round} />
               </div>
-              <p className="mt-3 text-pretty text-sm text-ink-2">{gameFact(round)}</p>
             </div>
           )}
         </div>
       </div>
 
       {open ? (
-        <button ref={next} type="button" onClick={onNext} className="mt-4 min-h-14 w-full rounded-2xl bg-ink text-base font-bold text-canvas">
+        <button ref={next} type="button" onClick={onNext} className="btn btn-primary mt-3 min-h-15 w-full rounded-2xl text-lg">
           {last ? 'Показати результат' : 'Далі'}
         </button>
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => onAnswer(false)} className="min-h-14 rounded-2xl bg-bad-weak text-base font-bold text-bad">
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => onAnswer(false)} className="btn btn-primary min-h-15 rounded-2xl text-lg">
             Наїбалово
           </button>
-          <button type="button" onClick={() => onAnswer(true)} className="min-h-14 rounded-2xl bg-accent-weak text-base font-bold text-accent">
+          <button type="button" onClick={() => onAnswer(true)} className="btn min-h-15 rounded-2xl bg-tag text-lg text-tag-ink">
             Знижка
           </button>
         </div>
@@ -161,10 +165,10 @@ function ShareButton({ text }: { text: string }) {
   }
   return (
     <>
-      <button type="button" onClick={() => void share()} className="mt-6 min-h-14 w-full rounded-2xl bg-accent text-base font-bold text-accent-ink">
+      <button type="button" onClick={() => void share()} className="btn btn-primary mt-6 min-h-15 w-full rounded-2xl text-lg">
         {state === 'copied' ? 'Скопійовано, кидай у чат' : 'Похвалитись'}
       </button>
-      {state === 'manual' && <textarea readOnly rows={4} value={text} onFocus={(e) => e.target.select()} aria-label="Текст результату" className="mt-3 w-full rounded-xl border border-line bg-surface p-3 text-sm" />}
+      {state === 'manual' && <textarea readOnly rows={4} value={text} onFocus={(e) => e.target.select()} aria-label="Текст результату" className="mt-3 w-full rounded-2xl bg-canvas p-4 text-sm" />}
     </>
   )
 }
@@ -174,45 +178,47 @@ function Result({ game, answers, streak, best }: { game: GameResponse; answers: 
   const score = hits.filter(Boolean).length
   const deals = game.rounds.filter((r) => r.real)
   return (
-    <div className="game-pop mt-6">
-      <div className="rounded-3xl border border-line bg-surface p-6 text-center shadow-md">
-        <p className="tabular text-6xl font-extrabold tracking-tight">
+    <div className="anim-rise mt-5">
+      <div className="rounded-3xl bg-surface-2 px-5 py-8 text-center sm:px-8 sm:py-10">
+        <p className="price text-[6.5rem] sm:text-[8rem]">
           {score}
           <span className="text-ink-3">/{hits.length}</span>
         </p>
-        <h2 className="mt-2 text-2xl font-bold">{gameTitle(score, hits.length)}</h2>
-        <ol className="mt-5 flex justify-center gap-1.5" aria-label="Відповіді по черзі">
+        <h2 className="display mt-4 text-[1.9rem] sm:text-4xl">{gameTitle(score, hits.length)}</h2>
+        <ol className="mt-6 flex justify-center gap-1.5" aria-label="Відповіді по черзі">
           {hits.map((ok, i) => (
-            <li key={i} className={`grid size-7 place-items-center rounded-md ${ok ? 'bg-accent text-accent-ink' : 'bg-bad text-surface'}`} aria-label={ok ? 'вгадано' : 'мимо'}>
-              {ok ? <CheckIcon size={16} /> : <CloseIcon size={16} />}
+            <li key={i} className={`grid aspect-square max-w-8 flex-1 place-items-center rounded-[7px] ${ok ? 'bg-tag text-tag-ink' : 'bg-bad text-canvas'}`} aria-label={ok ? 'вгадано' : 'мимо'}>
+              {ok ? <CheckIcon size={16} strokeWidth={2.75} /> : <CloseIcon size={16} strokeWidth={2.75} />}
             </li>
           ))}
         </ol>
-        <p className="mt-5 text-sm text-ink-2">
+        <p className="mt-5 text-pretty text-[0.95rem] text-ink-2">
           Серія: {streak} {pluralUk(streak, 'день', 'дні', 'днів')} поспіль{best > streak ? `, рекорд ${best}` : ''}. Нова десятка завтра вранці.
         </p>
         <ShareButton text={gameShareText(game.number, hits, gameLink())} />
       </div>
 
-      <h2 className="mt-8 text-xl font-bold tracking-tight">А ці знижки були справжні</h2>
-      <ul className="mt-3 grid gap-3">
+      <h2 className="display mt-12 text-2xl">А ці знижки були справжні</h2>
+      <ul className="mt-5 grid gap-5">
         {deals.map((r) => (
-          <li key={r.id} className="relative flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 hover:shadow-md">
-            <Media imageUrl={r.imageUrl} alt="" categorySlug={r.category.slug} brand={r.brand} className="size-16 shrink-0 rounded-xl" />
+          <li key={r.id} className="group relative flex items-center gap-4">
+            <Media imageUrl={r.imageUrl} alt="" categorySlug={r.category.slug} brand={r.brand} className="size-24 shrink-0 rounded-2xl" />
             <div className="min-w-0">
-              <p className="line-clamp-2 text-sm font-semibold leading-snug">
-                <Link to={`/product/${r.id}`} className="after:absolute after:inset-0 after:content-['']">
+              <p className="line-clamp-2 text-[0.95rem] font-medium leading-snug">
+                <Link to={`/product/${r.id}`} className="outline-offset-4 after:absolute after:inset-0 after:rounded-2xl after:content-['']">
                   {r.name}
                 </Link>
               </p>
-              <p className="tabular mt-1 text-sm">
-                <span className="font-bold">{formatPrice(r.price)}</span> <span className="text-ink-3">зазвичай {formatPrice(r.usual)}</span>
+              <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="price text-[1.3rem]">{formatPrice(r.price)}</span>
+                <span className="tag text-sm">−{formatPercent((1 - r.price / r.usual) * 100)}</span>
               </p>
+              <p className="mt-1 text-[0.8rem] text-ink-3">зазвичай {formatPrice(r.usual)}</p>
             </div>
           </li>
         ))}
       </ul>
-      <Link to="/top" className="mt-4 inline-flex min-h-11 items-center font-medium text-accent underline-offset-4 hover:underline">
+      <Link to="/top" className="link mt-7 inline-block">
         Ще справжні: топ до 5000
       </Link>
     </div>
@@ -244,7 +250,7 @@ function Play({ game }: { game: GameResponse }) {
   )
   return (
     <>
-      <div className="mt-5">
+      <div className="mt-4 sm:mt-6">
         <Progress rounds={game.rounds} answers={save.answers} current={Math.min(at, game.rounds.length - 1)} />
       </div>
       {round ? (
@@ -264,23 +270,26 @@ export function GamePage() {
   }, [])
   return (
     <div className="mx-auto max-w-md">
-      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-        Наїбалово чи знижка?{data && data.rounds.length > 0 && <span className="tabular ml-2 text-base font-semibold text-ink-3">№{data.number}</span>}
-      </h1>
-      <p className="mt-1 text-sm text-ink-2">Вгадай, чи товар справді коштував дорожче. Тягни картку або тисни кнопку.</p>
+      <h1 className="display text-[1.9rem] sm:text-[2.6rem]">Наїбалово чи знижка?</h1>
+      <p className="mt-2.5 text-[0.95rem] leading-snug text-ink-2 sm:text-base">
+        {data && data.rounds.length > 0 && `Гра №${data.number}. `}Вгадай, чи товар справді коштував дорожче. Тягни картку або тисни кнопку.
+      </p>
       {isError ? (
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-8 text-center">
-          <p className="font-semibold">Не вдалося завантажити гру</p>
-          <button type="button" onClick={() => void refetch()} className="mt-4 min-h-11 rounded-full bg-ink px-5 text-sm font-semibold text-canvas">
-            Спробувати ще раз
-          </button>
+        <div className="mt-6">
+          <Notice
+            title="Не вдалося завантажити гру"
+            action={
+              <button type="button" onClick={() => void refetch()} className="btn btn-primary">
+                Спробувати ще раз
+              </button>
+            }
+          />
         </div>
       ) : !data ? (
         <div className="skeleton mt-6 h-96 rounded-3xl" aria-hidden="true" />
       ) : data.rounds.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-8 text-center">
-          <p className="font-semibold">Сьогодні гри немає</p>
-          <p className="mt-1 text-sm text-ink-2">Не назбиралось знижок, про які можна сказати напевно. Зазирни завтра.</p>
+        <div className="mt-6">
+          <Notice title="Сьогодні гри немає">Не назбиралось знижок, про які можна сказати напевно. Зазирни завтра.</Notice>
         </div>
       ) : (
         <Play key={data.day} game={data} />

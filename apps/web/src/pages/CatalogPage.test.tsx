@@ -17,7 +17,7 @@ const catalogMock = vi.fn()
 vi.mock('../api/client', () => ({
   isStaticMode: false,
   ApiRequestError: class extends Error {},
-  api: { catalog: (q: CatalogQueryParams) => catalogMock(q), filters: async () => FILTERS },
+  api: { catalog: (q: CatalogQueryParams) => catalogMock(q), filters: async () => FILTERS, deals: async () => [] },
 }))
 
 import { CatalogPage } from './CatalogPage'

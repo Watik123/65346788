@@ -396,6 +396,7 @@ describe('GET /api/rejected', () => {
       expect(i.reasons.length).toBeGreaterThan(0)
       expect(i.reasons.every((r) => r.tone === 'negative')).toBe(true)
       expect(i.sparkline).toHaveLength(30)
+      expect(i).toHaveProperty('imageUrl')
     }
   })
 

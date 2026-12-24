@@ -1,5 +1,6 @@
-import { facetSlug } from '@znyzhky/shared'
+import { facetSlug, formatNumber } from '@znyzhky/shared'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Checkbox } from './Checkbox'
 import { ChevronDownIcon, SearchIcon } from './icons'
 
 export interface PickOption {
@@ -37,8 +38,8 @@ export function PickList({ options, selected, onToggle, searchLabel }: ListProps
 
   return (
     <div>
-      <div className="flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-ink-3 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
-        <SearchIcon size={16} />
+      <div className="field h-11 gap-2.5 px-3.5">
+        <SearchIcon size={17} className="shrink-0 text-ink-3" />
         <input
           type="search"
           aria-label={searchLabel}
@@ -46,19 +47,19 @@ export function PickList({ options, selected, onToggle, searchLabel }: ListProps
           autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full min-w-0 bg-transparent text-sm text-ink !outline-none placeholder:text-ink-3"
+          className="h-full w-full min-w-0 bg-transparent text-[0.95rem] placeholder:text-ink-3"
         />
       </div>
-      <ul className="mt-2 max-h-64 overflow-y-auto overscroll-contain">
+      <ul className="-mx-1.5 mt-2 max-h-72 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
         {found.slice(0, VISIBLE).map((o) => (
           <li key={o.key}>
-            <label className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink">
-              <input type="checkbox" checked={selected.includes(o.key)} onChange={() => onToggle(o.key)} className="size-4 shrink-0 accent-[var(--accent)]" />
+            <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-[0.6rem] px-2 text-[0.95rem] text-ink hover:bg-surface-2">
+              <Checkbox checked={selected.includes(o.key)} onChange={() => onToggle(o.key)} />
               <span className="min-w-0 flex-1 truncate" title={o.hint ? `${o.hint} ${o.label}` : o.label}>
                 {o.hint && <span className="text-ink-3">{o.hint} </span>}
                 {o.label}
               </span>
-              <span className="tabular text-xs text-ink-3">{o.count}</span>
+              <span className="text-[0.8rem] text-ink-3">{formatNumber(o.count)}</span>
             </label>
           </li>
         ))}
@@ -103,16 +104,14 @@ export function PickPopover({ label, count, children }: { label: string; count: 
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
-          count > 0 ? 'border-accent bg-accent-weak text-accent' : 'border-line bg-surface text-ink hover:border-ink-3'
-        }`}
+        className={`btn pl-4 pr-3.5 font-medium! ${count > 0 ? 'btn-primary' : 'btn-soft'}`}
       >
         {label}
-        {count > 0 && <span className="tabular">· {count}</span>}
-        <ChevronDownIcon size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        {count > 0 && <span className="font-bold">{count}</span>}
+        <ChevronDownIcon size={16} strokeWidth={2} className={`transition-transform ${count > 0 ? '' : 'text-ink-3'} ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div id={id} role="group" aria-label={label} className="absolute left-0 top-full z-30 mt-2 w-80 rounded-2xl border border-line bg-surface p-3 shadow-xl">
+        <div id={id} role="group" aria-label={label} className="anim-rise absolute left-0 top-full z-30 mt-2 w-80 rounded-[1.25rem] bg-surface p-3.5 shadow-float">
           {children}
         </div>
       )}

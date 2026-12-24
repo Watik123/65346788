@@ -5,7 +5,10 @@ import { FeedCard, FeedCardSkeleton } from '../components/FeedCard'
 import { FilterBar } from '../components/FilterBar'
 import { FilterPanel } from '../components/FilterPanel'
 import { CloseIcon, FilterIcon } from '../components/icons'
+import { Notice } from '../components/Notice'
+import { PageHead } from '../components/PageHead'
 import { PriceRange } from '../components/PriceRange'
+import { Select } from '../components/Select'
 import { Sheet } from '../components/Sheet'
 import { TopShelf } from '../components/TopShelf'
 import { activeFilterCount, applyPatch, DEFAULT_FILTERS, PAGE_SIZE, parseFeedSearch, toggle, toSearchParams, type FilterChange } from '../lib/feed-params'
@@ -22,14 +25,14 @@ function flatCategoryName(nodes: FiltersResponse['categories'], slug: string): s
 
 function ActiveChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <button type="button" onClick={onRemove} className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface-2 py-1 pl-3 pr-2 text-sm text-ink hover:bg-line" aria-label={`Прибрати фільтр: ${label}`}>
+    <button type="button" onClick={onRemove} className="btn btn-soft min-h-9 gap-1.5 rounded-[0.6rem] pl-3 pr-2 text-sm font-medium!" aria-label={`Прибрати фільтр: ${label}`}>
       {label}
       <CloseIcon size={14} />
     </button>
   )
 }
 
-const plural = (n: number) => `${n} ${pluralUk(n, 'знижка', 'знижки', 'знижок')}`
+const plural = (n: number) => `${formatNumber(n)} ${pluralUk(n, 'знижка', 'знижки', 'знижок')}`
 
 export function FeedPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -106,25 +109,20 @@ export function FeedPage() {
 
   return (
     <>
-      <section className="max-w-3xl">
-        <h1 className="text-balance text-[1.7rem] font-bold leading-tight tracking-tight sm:text-4xl">Товари, які реально подешевшали</h1>
-        <p className="mt-3 text-pretty text-ink-2 sm:text-lg">
-          Порівнюємо ціну не із закресленою ціною магазину, а з типовою ціною ринку за 60 днів. Накручені «акції» відсіюємо.
-        </p>
+      <PageHead title="Товари, які реально подешевшали">
+        <p>Жовтий цінник дістає лише справжня знижка: порівнюємо з типовою ціною ринку за 60 днів, а не із закресленою ціною магазину.</p>
         {filterData.data && filterData.data.productCount > 0 && (
           <p className="mt-3 text-sm text-ink-3">
             Стежимо за цінами на{' '}
-            <Link to="/catalog" className="font-medium text-ink-2 underline-offset-4 hover:underline">
+            <Link to="/catalog" className="link">
               {formatNumber(filterData.data.productCount)} {pluralUk(filterData.data.productCount, 'товар', 'товари', 'товарів')}
             </Link>{' '}
-            у {filterData.data.shops.length} магазинах{filterData.data.dataDay ? ` · оновлено ${formatDay(filterData.data.dataDay)}` : ''}
+            у {filterData.data.shops.length} магазинах{filterData.data.dataDay ? `, оновлено ${formatDay(filterData.data.dataDay)}` : ''}
           </p>
         )}
-        <details className="group mt-3 text-sm text-ink-2">
-          <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium text-accent underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
-            Як ми перевіряємо знижки
-          </summary>
-          <ul className="mt-3 flex max-w-2xl list-disc flex-col gap-1.5 pl-5">
+        <details className="group mt-2 text-sm text-ink-2">
+          <summary className="link inline-flex list-none items-center py-1 [&::-webkit-details-marker]:hidden">Як ми перевіряємо знижки</summary>
+          <ul className="mt-3 flex max-w-2xl list-disc flex-col gap-1.5 pl-5 marker:text-ink-3">
             <li>Беремо найкращу ціну ринку за кожну добу й рахуємо типову ціну за 60 днів.</li>
             <li>Знижка справжня, якщо ціна нижча за типову щонайменше на 5% і тримається біля мінімуму.</li>
             <li>Відсіюємо ціни, які підняли перед «акцією», ціни, що стрибають вгору-вниз, і закреслені ціни, яких ринок не підтверджує.</li>
@@ -132,52 +130,44 @@ export function FeedPage() {
             <li>Рахуємо лише ціни магазинів, які товар зараз продають. Якщо найнижчу ціну дає магазин, де товар щойно з’явився, чекаємо три дні.</li>
           </ul>
         </details>
-      </section>
+      </PageHead>
 
       {/* Щойно людина щось шукає сама, добірка не заважає */}
       {count === 0 && <TopShelf />}
 
-      <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+      <div className="mt-9 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
         {/* Панель вища за екран, тож має власну прокрутку: інакше, прилипнувши, вона не показала б нижніх категорій і магазинів */}
-        <aside className="-ml-2 hidden w-[17rem] shrink-0 px-2 pb-4 [scrollbar-width:thin] lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto" aria-label="Фільтри">
+        <aside className="-ml-3 hidden w-[17rem] shrink-0 pb-6 pr-1 [scrollbar-width:none] lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto [&::-webkit-scrollbar]:hidden [&_h2]:pl-3 [&_legend]:pl-3 [&_p]:pl-3" aria-label="Фільтри">
           <FilterPanel filters={filters} data={filterData.data} onChange={update} onReset={reset} activeCount={count} facets={facets} />
         </aside>
 
         <section className="min-w-0 flex-1" aria-label="Стрічка знижок">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold lg:hidden"
-            >
-              <FilterIcon size={18} />
-              Фільтри{count > 0 && <span className="grid size-5 place-items-center rounded-full bg-accent text-xs text-accent-ink">{count}</span>}
-            </button>
-
-            <p className="text-sm text-ink-2" aria-live="polite">
-              {data ? <span className="font-semibold text-ink">{plural(data.total)}</span> : 'Завантажуємо…'}
+          <h2 className="sr-only">Усі знижки</h2>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-3 lg:gap-x-5">
+            <p className="order-first w-full lg:w-auto" aria-live="polite">
+              {data ? <span className="display text-[1.65rem] lg:text-[1.35rem]">{plural(data.total)}</span> : <span className="text-ink-3">Завантажуємо…</span>}
             </p>
+
+            <button type="button" onClick={() => setSheetOpen(true)} className={`btn lg:hidden ${count > 0 ? 'btn-primary' : 'btn-soft'}`}>
+              <FilterIcon size={18} />
+              Фільтри{count > 0 && <span>{count}</span>}
+            </button>
 
             <div className="hidden lg:block">
               <PriceRange min={filters.minPrice} max={filters.maxPrice} range={facets?.priceRange} onChange={update} compact />
             </div>
 
-            <div className="ml-auto flex items-center gap-2">
-              <label htmlFor="sort" className="text-sm text-ink-3">
+            <div className="ml-auto flex min-w-0 items-center gap-2.5">
+              <label htmlFor="sort" className="sr-only text-[0.95rem] text-ink-3 xl:not-sr-only">
                 Сортувати
               </label>
-              <select
-                id="sort"
-                value={filters.sort}
-                onChange={(e) => update({ sort: e.target.value as SortKey, order: undefined })}
-                className="min-h-11 rounded-full border border-line bg-surface px-3 text-sm font-medium text-ink"
-              >
+              <Select id="sort" value={filters.sort} onChange={(e) => update({ sort: e.target.value as SortKey, order: undefined })}>
                 {SORT_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -190,51 +180,58 @@ export function FeedPage() {
               {chips.map((c) => (
                 <ActiveChip key={c.key} label={c.label} onRemove={c.remove} />
               ))}
-              <button type="button" onClick={reset} className="px-1 text-sm font-medium text-accent underline-offset-4 hover:underline">
+              <button type="button" onClick={reset} className="link px-1 text-sm">
                 Скинути все
               </button>
             </div>
           )}
 
-          <div className="mt-5">
+          <div className="mt-6">
             {feed.isError && !data ? (
-              <div className="rounded-2xl border border-line bg-surface p-8 text-center">
-                <p className="font-semibold">Не вдалося завантажити стрічку</p>
-                <p className="mt-1 text-sm text-ink-2">Перевірте з’єднання та спробуйте ще раз.</p>
-                <button type="button" onClick={() => feed.refetch()} className="mt-4 min-h-11 rounded-full bg-ink px-5 text-sm font-semibold text-canvas">
-                  Спробувати ще раз
-                </button>
-              </div>
+              <Notice
+                title="Не вдалося завантажити стрічку"
+                action={
+                  <button type="button" onClick={() => feed.refetch()} className="btn btn-primary">
+                    Спробувати ще раз
+                  </button>
+                }
+              >
+                Перевірте з’єднання та спробуйте ще раз.
+              </Notice>
             ) : feed.isPending ? (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-12 xl:grid-cols-3 2xl:grid-cols-4">
                 {Array.from({ length: 6 }, (_, i) => (
                   <FeedCardSkeleton key={i} />
                 ))}
               </div>
             ) : data && items.length === 0 && count === 0 ? (
               // Фільтрів немає, а знижок нуль: збір лише почався, історії цін ще замало для висновків
-              <div className="rounded-2xl border border-line bg-surface p-8 text-center">
-                <p className="font-semibold">Перевірених знижок поки немає</p>
-                <p className="mx-auto mt-1 max-w-md text-sm text-ink-2">
-                  Щоб відрізнити справжню знижку від накрученої, потрібна історія цін щонайменше за 14 днів. Ціни збираємо щодня, тож знижки з’являться тут, щойно
-                  даних стане достатньо.
-                </p>
-                <Link to="/compare" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-canvas">
-                  Тим часом: порівняння цін у магазинах
-                </Link>
-              </div>
+              <Notice
+                title="Перевірених знижок поки немає"
+                action={
+                  <Link to="/compare" className="btn btn-primary">
+                    Тим часом: порівняння цін у магазинах
+                  </Link>
+                }
+              >
+                Щоб відрізнити справжню знижку від накрученої, потрібна історія цін щонайменше за 14 днів. Ціни збираємо щодня, тож знижки з’являться тут, щойно
+                даних стане достатньо.
+              </Notice>
             ) : data && items.length === 0 ? (
-              <div className="rounded-2xl border border-line bg-surface p-8 text-center">
-                <p className="font-semibold">За цими фільтрами нічого не знайшлося</p>
-                <p className="mt-1 text-sm text-ink-2">Спробуйте послабити умови: прибрати бренд чи модель, розширити межі ціни або вибрати іншу категорію.</p>
-                <button type="button" onClick={reset} className="mt-4 min-h-11 rounded-full bg-ink px-5 text-sm font-semibold text-canvas">
-                  Скинути фільтри
-                </button>
-              </div>
+              <Notice
+                title="За цими фільтрами нічого не знайшлося"
+                action={
+                  <button type="button" onClick={reset} className="btn btn-primary">
+                    Скинути фільтри
+                  </button>
+                }
+              >
+                Спробуйте послабити умови: прибрати бренд чи модель, розширити межі ціни або вибрати іншу категорію.
+              </Notice>
             ) : (
               data && (
                 <>
-                  <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${isRefetching ? 'is-refetching' : ''}`}>
+                  <div className={`grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-12 xl:grid-cols-3 2xl:grid-cols-4 ${isRefetching ? 'is-refetching' : ''}`}>
                     {items.map((item) => (
                       <FeedCard key={item.id} item={item} />
                     ))}
@@ -243,18 +240,18 @@ export function FeedPage() {
                   <div ref={sentinel} aria-hidden="true" />
                   {hasNextPage ? (
                     // Кнопка лишається для клавіатури й на випадок, якщо браузер не довантажив сам
-                    <div className="mt-6 text-center">
+                    <div className="mt-12 text-center">
                       <button
                         type="button"
                         onClick={() => void fetchNextPage()}
                         disabled={isFetchingNextPage}
-                        className="min-h-11 rounded-full border border-line bg-surface px-5 text-sm font-semibold text-ink hover:border-ink-3 disabled:opacity-60"
+                        className="btn btn-soft disabled:opacity-60"
                       >
                         {isFetchingNextPage ? 'Завантажуємо…' : `Показати ще (лишилось ${data.total - items.length})`}
                       </button>
                     </div>
                   ) : (
-                    items.length > PAGE_SIZE && <p className="mt-8 text-center text-sm text-ink-3">Це всі знижки на сьогодні.</p>
+                    items.length > PAGE_SIZE && <p className="mt-12 text-center text-sm text-ink-3">Це всі знижки на сьогодні.</p>
                   )}
                 </>
               )
@@ -268,7 +265,7 @@ export function FeedPage() {
         title="Фільтри"
         onClose={() => setSheetOpen(false)}
         footer={
-          <button type="button" onClick={() => setSheetOpen(false)} className="min-h-12 w-full rounded-full bg-ink text-sm font-semibold text-canvas">
+          <button type="button" onClick={() => setSheetOpen(false)} className="btn btn-primary min-h-13 w-full text-base">
             {data ? `Показати: ${plural(data.total)}` : 'Показати'}
           </button>
         }

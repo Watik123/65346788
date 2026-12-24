@@ -53,20 +53,39 @@ function ChartTooltip({ active, label, payload, names }: TipProps) {
   const rows = payload.filter((p) => typeof p.value === 'number' && p.dataKey !== undefined && names.has(String(p.dataKey)))
   if (!rows.length) return null
   return (
-    <div className="min-w-44 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm shadow-lg">
-      <p className="mb-1.5 text-xs font-medium text-ink-3">{formatDay(label)}</p>
+    <div className="min-w-48 rounded-2xl bg-surface px-4 py-3 text-sm shadow-float">
+      <p className="mb-1.5 text-ink-3">{formatDay(label)}</p>
       <ul className="flex flex-col gap-1">
         {rows.map((r) => (
           <li key={String(r.dataKey)} className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-2 text-ink-2">
-              <span className="h-0.5 w-3.5 rounded-full" style={{ background: r.color }} aria-hidden="true" />
+              <span className="h-[3px] w-3.5 rounded-full" style={{ background: r.color }} aria-hidden="true" />
               {names.get(String(r.dataKey))}
             </span>
-            <span className="tabular font-bold text-ink">{formatPrice(r.value as number)}</span>
+            <span className="price text-[0.95rem]">{formatPrice(r.value as number)}</span>
           </li>
         ))}
       </ul>
     </div>
+  )
+}
+
+/** Місце над графіком, де висить цінник */
+const TOP = 48
+
+/** Цінник із сьогоднішньою ціною: висить над кінцем лінії, тож саму лінію не закриває. Жовтий, якщо знижка справжня */
+function LastPrice({ cx = 0, cy = 0, text, real }: { cx?: number; cy?: number; text: string; real: boolean }) {
+  const w = text.length * 8.6 + 18
+  const right = cx + 8
+  return (
+    <g>
+      <line x1={cx} x2={cx} y1={32} y2={cy} stroke={real ? 'var(--tag)' : 'var(--ink)'} strokeWidth={real ? 2.5 : 1.5} />
+      <rect x={right - w} y={2} width={w} height={30} rx={8} fill={real ? 'var(--tag)' : 'var(--ink)'} />
+      <text x={right - w / 2} y={22.5} textAnchor="middle" fill={real ? 'var(--tag-ink)' : 'var(--canvas)'} fontSize={16} fontWeight={700} className="[font-stretch:100%] [letter-spacing:-0.02em]">
+        {text}
+      </text>
+      <circle cx={cx} cy={cy} r={5} fill="var(--ink)" stroke="var(--canvas)" strokeWidth={2} />
+    </g>
   )
 }
 
@@ -75,6 +94,7 @@ export function PriceHistoryChart({ product, shopOrder, dataDay }: Props) {
   const [visibleShops, setVisibleShops] = useState<Set<string>>(new Set())
   const { market, shops } = product.history
   const basePrice = product.deal?.basePrice ?? null
+  const real = product.deal?.status === 'real'
 
   const model = useMemo(() => {
     const last = market.at(-1)
@@ -92,6 +112,14 @@ export function PriceHistoryChart({ product, shopOrder, dataDay }: Props) {
     for (const s of shops) for (const p of s.points) if (dayMs(p.date) >= cutoff) ensure(p.date)[s.slug] = p.price
 
     const data = [...rows.values()].sort((a, b) => a.date.localeCompare(b.date))
+    // Дні, коли вже діє нинішня ціна: окреме поле, щоб зафарбувати лише їх
+    for (let i = data.length - 1; i >= 0; i--) {
+      const row = data[i] as Row
+      const price = row['market']
+      if (typeof price !== 'number') continue
+      if (price > last.price * 1.01) break
+      row['now'] = price
+    }
     return { data, last, cutoff }
   }, [market, shops, range])
 
@@ -132,8 +160,8 @@ export function PriceHistoryChart({ product, shopOrder, dataDay }: Props) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="radiogroup" aria-label="Період графіка" className="inline-flex rounded-full bg-surface-2 p-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div role="radiogroup" aria-label="Період графіка" className="inline-flex rounded-[0.8rem] bg-surface-2 p-1">
           {RANGES.map((r) => (
             <button
               key={r}
@@ -141,7 +169,7 @@ export function PriceHistoryChart({ product, shopOrder, dataDay }: Props) {
               role="radio"
               aria-checked={range === r}
               onClick={() => setRange(r)}
-              className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${range === r ? 'bg-surface text-ink shadow-sm' : 'text-ink-2 hover:text-ink'}`}
+              className={`min-h-9 rounded-[0.6rem] px-4 text-[0.95rem] font-medium transition-colors ${range === r ? 'bg-ink text-canvas' : 'text-ink-2 hover:text-ink'}`}
             >
               {r} днів
             </button>
@@ -157,11 +185,9 @@ export function PriceHistoryChart({ product, shopOrder, dataDay }: Props) {
                   type="button"
                   onClick={() => toggleShop(s.slug)}
                   aria-pressed={on}
-                  className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors ${
-                    on ? 'border-ink-3 bg-surface text-ink' : 'border-line bg-surface text-ink-3 hover:text-ink'
-                  }`}
+                  className={`btn min-h-10 px-3.5 font-medium! ${on ? 'bg-surface-3' : 'btn-soft text-ink-2'}`}
                 >
-                  <span className="h-0.5 w-4 rounded-full" style={{ background: shopColor(s.slug, shopOrder), opacity: on ? 1 : 0.45 }} aria-hidden="true" />
+                  <span className="h-1 w-4 rounded-full" style={{ background: shopColor(s.slug, shopOrder), opacity: on ? 1 : 0.5 }} aria-hidden="true" />
                   {s.name}
                 </button>
               </li>
@@ -170,103 +196,97 @@ export function PriceHistoryChart({ product, shopOrder, dataDay }: Props) {
         </ul>
       </div>
 
-      <div className="mt-4 h-[280px] w-full sm:h-[340px]" role="img" aria-label={summary}>
+      <div className="-mx-1 mt-6 h-[300px] sm:mx-0 sm:h-[400px]" role="img" aria-label={summary}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
+          <ComposedChart data={data} margin={{ top: TOP, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--line)" strokeWidth={1} />
             <XAxis
               dataKey="date"
               tickFormatter={formatDay}
-              tick={{ fill: 'var(--ink-3)', fontSize: 12 }}
+              tick={{ fill: 'var(--ink-3)', fontSize: 13 }}
               tickLine={false}
               axisLine={{ stroke: 'var(--line)' }}
               interval="preserveStartEnd"
-              minTickGap={48}
-              tickMargin={8}
+              minTickGap={56}
+              tickMargin={10}
             />
             <YAxis
               domain={yAxis.domain}
               ticks={yAxis.ticks}
               tickFormatter={(v: number) => formatNumber(v)}
-              tick={{ fill: 'var(--ink-3)', fontSize: 12 }}
+              tick={{ fill: 'var(--ink-3)', fontSize: 13 }}
               tickLine={false}
               axisLine={false}
-              width={58}
+              width={60}
             />
             <Tooltip
               content={<ChartTooltip names={names} />}
               cursor={{ stroke: 'var(--ink-3)', strokeWidth: 1 }}
               isAnimationActive={false}
             />
+            {/* Сходинками: ціна тримається всю добу, а не пливе між днями */}
+            <Area type="stepAfter" dataKey="area" stroke="none" fill="var(--surface-2)" fillOpacity={1} connectNulls isAnimationActive={false} activeDot={false} tooltipType="none" />
+            {real && <Area type="stepAfter" dataKey="now" stroke="none" fill="var(--tag)" fillOpacity={1} connectNulls isAnimationActive={false} activeDot={false} tooltipType="none" />}
             {basePrice !== null && (
-              <ReferenceLine
-                y={basePrice}
-                stroke="var(--ink-3)"
-                strokeDasharray="4 4"
-                strokeWidth={1}
-                label={{ value: 'типова ціна', position: 'insideTopLeft', fill: 'var(--ink-3)', fontSize: 12 }}
-              />
+              <ReferenceLine y={basePrice} stroke="var(--ink-3)" strokeDasharray="2 5" strokeWidth={1.5} />
             )}
-            <Area type="linear" dataKey="area" stroke="none" fill="var(--ink)" fillOpacity={0.05} connectNulls isAnimationActive={false} activeDot={false} tooltipType="none" />
             {visible.map((s) => (
               <Line
                 key={s.slug}
-                type="linear"
+                type="stepAfter"
                 dataKey={s.slug}
                 stroke={shopColor(s.slug, shopOrder)}
-                strokeWidth={2}
-                strokeLinecap="round"
+                strokeWidth={2.5}
                 strokeLinejoin="round"
                 dot={false}
                 connectNulls
                 isAnimationActive={false}
-                activeDot={{ r: 4, stroke: 'var(--surface)', strokeWidth: 2 }}
+                activeDot={{ r: 4, stroke: 'var(--canvas)', strokeWidth: 2 }}
               />
             ))}
             <Line
-              type="linear"
+              type="stepAfter"
               dataKey="market"
               stroke="var(--ink)"
-              strokeWidth={2}
-              strokeLinecap="round"
+              strokeWidth={2.5}
               strokeLinejoin="round"
               dot={false}
               connectNulls
               isAnimationActive={false}
-              activeDot={{ r: 5, fill: 'var(--ink)', stroke: 'var(--surface)', strokeWidth: 2 }}
+              activeDot={{ r: 5, fill: 'var(--ink)', stroke: 'var(--canvas)', strokeWidth: 2 }}
             />
-            <ReferenceDot x={last.date} y={last.price} r={5} fill="var(--accent)" stroke="var(--surface)" strokeWidth={2} ifOverflow="visible" />
+            <ReferenceDot x={last.date} y={last.price} r={5} ifOverflow="visible" shape={<LastPrice text={formatPrice(last.price)} real={real} />} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-ink-3">
+      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm text-ink-3">
         <span className="inline-flex items-center gap-2">
-          <span className="h-0.5 w-4 rounded-full bg-ink" aria-hidden="true" />
+          <span className="h-[3px] w-4 rounded-full bg-ink" aria-hidden="true" />
           найкраща ціна ринку
         </span>
         <span className="inline-flex items-center gap-2">
-          <span className="size-2.5 rounded-full bg-accent" aria-hidden="true" />
-          {lastLabel}
+          <span className={`size-3 rounded-[3px] ${real ? 'bg-tag' : 'bg-ink'}`} aria-hidden="true" />
+          {real && isToday ? 'нинішня ціна' : lastLabel}
         </span>
         {basePrice !== null && (
           <span className="inline-flex items-center gap-2">
-            <span className="w-4 border-t border-dashed border-ink-3" aria-hidden="true" />
+            <span className="w-4 border-t-2 border-dotted border-ink-3" aria-hidden="true" />
             типова ціна за 60 днів
           </span>
         )}
       </div>
 
       <details className="mt-4 text-sm">
-        <summary className="cursor-pointer font-medium text-accent underline-offset-4 hover:underline">Показати дані таблицею</summary>
-        <div className="mt-3 max-h-72 overflow-auto rounded-xl border border-line">
-          <table className="tabular w-full min-w-[34rem] border-collapse text-left text-sm">
-            <thead className="sticky top-0 bg-surface-2 text-xs text-ink-2">
+        <summary className="link inline-flex list-none py-1 [&::-webkit-details-marker]:hidden">Показати дані таблицею</summary>
+        <div className="mt-3 max-h-80 overflow-auto rounded-2xl bg-surface-2">
+          <table className="w-full min-w-[34rem] border-collapse text-left text-[0.95rem]">
+            <thead className="sticky top-0 bg-surface-3 text-sm text-ink-2">
               <tr>
-                <th className="px-3 py-2 font-semibold">Дата</th>
-                <th className="px-3 py-2 font-semibold">Найкраща</th>
+                <th className="px-4 py-2.5 font-semibold">Дата</th>
+                <th className="px-4 py-2.5 font-semibold">Найкраща</th>
                 {shops.map((s) => (
-                  <th key={s.slug} className="px-3 py-2 font-semibold">
+                  <th key={s.slug} className="px-4 py-2.5 font-semibold">
                     {s.name}
                   </th>
                 ))}
@@ -275,10 +295,10 @@ export function PriceHistoryChart({ product, shopOrder, dataDay }: Props) {
             <tbody>
               {[...data].reverse().map((row) => (
                 <tr key={row.date} className="border-t border-line">
-                  <td className="px-3 py-1.5 text-ink-2">{formatDay(row.date)}</td>
-                  <td className="px-3 py-1.5 font-semibold">{typeof row['market'] === 'number' ? formatPrice(row['market']) : '–'}</td>
+                  <td className="px-4 py-2 text-ink-2">{formatDay(row.date)}</td>
+                  <td className="px-4 py-2 font-semibold">{typeof row['market'] === 'number' ? formatPrice(row['market']) : '–'}</td>
                   {shops.map((s) => (
-                    <td key={s.slug} className="px-3 py-1.5 text-ink-2">
+                    <td key={s.slug} className="px-4 py-2 text-ink-2">
                       {typeof row[s.slug] === 'number' ? formatPrice(row[s.slug] as number) : '–'}
                     </td>
                   ))}

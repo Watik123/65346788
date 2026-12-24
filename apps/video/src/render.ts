@@ -1,6 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import { videoCaption, type VideoCandidate, type VideoDto, type VideoPlan, type VideosResponse } from '@znyzhky/shared'
@@ -33,8 +32,8 @@ const chrome = () => {
 
 /** Шрифт сайту всередині сторінки: сцена нічого не вантажить з мережі */
 function fontCss(): string {
-  const css = createRequire(import.meta.url).resolve('@fontsource-variable/onest/index.css')
-  return readFileSync(css, 'utf8').replace(/url\(\.\/([^)]+)\)/g, (_, f: string) => `url(data:font/woff2;base64,${readFileSync(path.join(path.dirname(css), f)).toString('base64')})`)
+  const dir = path.join(ROOT, 'apps/web/src/styles')
+  return readFileSync(path.join(dir, 'fonts.css'), 'utf8').replace(/url\('([^']+)'\)/g, (_, f: string) => `url(data:font/woff2;base64,${readFileSync(path.join(dir, f)).toString('base64')})`)
 }
 
 const sniff = (b: Uint8Array): string | null => {

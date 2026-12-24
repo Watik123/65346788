@@ -75,6 +75,7 @@ export interface RejectedItemDto {
   id: number
   name: string
   brand: string
+  imageUrl: string | null
   category: CategoryRefDto
   bestPrice: number
   bestShop: ShopRefDto

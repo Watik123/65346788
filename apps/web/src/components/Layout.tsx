@@ -16,15 +16,18 @@ function ThemeToggle() {
       onClick={cycle}
       title={`${THEME_LABELS[choice]}. Натисніть, щоб змінити`}
       aria-label={`${THEME_LABELS[choice]}. Натисніть, щоб змінити`}
-      className="grid size-9 place-items-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink sm:size-10"
+      className="grid size-10 place-items-center rounded-[0.8rem] text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
     >
       <ThemeIcon />
     </button>
   )
 }
 
+/** Вкладка: вибрана чорна з жовтою рискою знизу */
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `shrink-0 rounded-full px-3 py-2 text-sm font-medium transition-colors sm:px-3.5 ${isActive ? 'bg-surface-2 text-ink' : 'text-ink-2 hover:text-ink'}`
+  `relative flex shrink-0 items-center whitespace-nowrap text-[0.95rem] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:rounded-full after:bg-tag after:transition-transform after:duration-300 after:ease-(--ease-out-soft) ${
+    isActive ? 'text-ink after:scale-x-100' : 'text-ink-3 after:scale-x-0 hover:text-ink'
+  }`
 
 /** Пошук у шапці: веде в каталог із запитом. На сторінці каталогу є своє поле, тож тут воно ховається */
 function HeaderSearch() {
@@ -35,7 +38,7 @@ function HeaderSearch() {
   return (
     <form
       role="search"
-      className="ml-auto flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-line bg-surface px-3 focus-within:border-ink-3 sm:max-w-xs"
+      className="field ml-auto h-10 flex-1 gap-2.5 px-3.5 sm:max-w-xs"
       onSubmit={(e) => {
         e.preventDefault()
         const q = text.trim()
@@ -55,37 +58,43 @@ function HeaderSearch() {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Пошук товару"
-        className="w-full min-w-0 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
+        className="h-full w-full min-w-0 bg-transparent text-[0.95rem] placeholder:text-ink-3"
       />
     </form>
   )
 }
 
+const SECTIONS = [
+  ['/', 'Знижки'],
+  ['/top', 'Топ до 5000'],
+  ['/game', 'Гра'],
+  ['/for-you', 'Для вас'],
+  ['/catalog', 'Каталог'],
+  ['/compare', 'Порівняння'],
+  ['/rejected', 'Відсіяні'],
+] as const
+
 function Nav() {
+  return SECTIONS.map(([to, label]) => (
+    <NavLink key={to} to={to} end={to === '/'} className={navClass}>
+      {label}
+    </NavLink>
+  ))
+}
+
+/** Розділи на вузькому екрані: рядок гортається вбік, вибраний розділ завжди на видноті */
+function MobileNav() {
+  const { pathname } = useLocation()
+  const row = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = row.current
+    const active = el?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (el && active) el.scrollLeft = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2
+  }, [pathname])
   return (
-    <>
-      <NavLink to="/" end className={navClass}>
-        Знижки
-      </NavLink>
-      <NavLink to="/top" className={navClass}>
-        Топ до 5000
-      </NavLink>
-      <NavLink to="/game" className={navClass}>
-        Гра
-      </NavLink>
-      <NavLink to="/for-you" className={navClass}>
-        Для вас
-      </NavLink>
-      <NavLink to="/catalog" className={navClass}>
-        Каталог
-      </NavLink>
-      <NavLink to="/compare" className={navClass}>
-        Порівняння
-      </NavLink>
-      <NavLink to="/rejected" className={navClass}>
-        Відсіяні
-      </NavLink>
-    </>
+    <nav ref={row} aria-label="Розділи" className="relative flex h-11 gap-6 overflow-x-auto pl-4 pr-10 [mask-image:linear-gradient(to_right,transparent,#000_1rem,#000_calc(100%-2.5rem),transparent)] [scrollbar-width:none] sm:pl-6 lg:hidden [&::-webkit-scrollbar]:hidden">
+      <Nav />
+    </nav>
   )
 }
 
@@ -129,22 +138,22 @@ export function Layout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <ScrollToTop />
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-3 focus:py-2 focus:text-canvas">
         До вмісту
       </a>
-      <header className="sticky z-40 border-b border-line bg-surface/90 backdrop-blur" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:h-16">
+      <header className="site-header sticky z-40 bg-canvas/85 backdrop-blur-xl" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="mx-auto flex h-15 max-w-[88rem] items-center gap-3 px-4 sm:px-6 lg:h-17 lg:gap-4 xl:px-8">
           <Link to="/" className="flex shrink-0 items-center gap-2.5 rounded-lg" aria-label="Справжні знижки, на головну">
-            <LogoMark />
-            <span className="hidden whitespace-nowrap text-base font-bold tracking-tight min-[420px]:inline sm:text-[1.05rem]">Справжні знижки</span>
+            <LogoMark size={32} />
+            <span className="display hidden whitespace-nowrap text-[1.15rem] min-[420px]:inline">Справжні знижки</span>
           </Link>
           {demo && (
-            <span className="hidden rounded-full border border-line px-2 py-0.5 text-xs font-medium text-ink-3 sm:inline" title="Ціни, відгуки й наявність у цій версії вигадані">
+            <span className="hidden rounded-md bg-surface-2 px-2 py-1 text-xs font-medium text-ink-2 sm:inline" title="Ціни, відгуки й наявність у цій версії вигадані">
               демо-дані
             </span>
           )}
           {/* На широкому екрані розділи в одному рядку з пошуком, на вузькому — другим рядком нижче */}
-          <nav aria-label="Розділи" className="ml-4 hidden items-center gap-1 lg:flex">
+          <nav aria-label="Розділи" className="ml-2 hidden h-full gap-4 lg:flex xl:ml-8 xl:gap-7">
             <Nav />
           </nav>
           <HeaderSearch />
@@ -152,18 +161,17 @@ export function Layout() {
             <ThemeToggle />
           </span>
         </div>
-        <nav aria-label="Розділи" className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-3 pb-2 sm:px-5 lg:hidden">
-          <Nav />
-        </nav>
+        <MobileNav />
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main" className="mx-auto w-full max-w-[88rem] flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-8 xl:px-8">
         <Outlet />
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto max-w-7xl px-4 py-6 text-sm text-ink-3 sm:px-6">
-          <p>
+      <footer className="mt-8 bg-surface-2">
+        <div className="mx-auto grid max-w-[88rem] gap-x-16 gap-y-6 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2 xl:px-8">
+          <p className="display max-w-md text-[1.65rem] leading-[1.08] sm:text-4xl">Жовтий цінник дістає лише справжня знижка</p>
+          <p className="max-w-xl text-sm leading-relaxed text-ink-2 lg:justify-self-end">
             {demo
               ? 'Демонстраційна версія: товари, ціни, оцінки та наявність вигадані, посилання на магазини ведуть на заглушки. '
               : shopNames

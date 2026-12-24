@@ -37,6 +37,7 @@ export async function getRejected(prisma: PrismaClient, limit = 24): Promise<Rej
       id: r.productId,
       name: r.product.name,
       brand: r.product.brand,
+      imageUrl: r.product.imageUrl,
       category: r.product.category,
       bestPrice: r.bestPrice,
       bestShop: { slug: shop?.slug ?? '', name: shop?.name ?? '' },

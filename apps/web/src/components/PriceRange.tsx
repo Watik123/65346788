@@ -17,9 +17,9 @@ function PriceInput({ label, value, placeholder, onCommit, compact }: { label: s
   }
 
   return (
-    <div className={compact ? 'w-32' : 'min-w-0 flex-1'}>
-      <div className={`flex items-center border border-line bg-surface focus-within:border-accent focus-within:ring-1 focus-within:ring-accent ${compact ? 'h-11 rounded-full px-3.5' : 'h-11 rounded-lg px-3'}`}>
-        <label htmlFor={id} className="shrink-0 pr-1.5 text-sm text-ink-3">
+    <div className={compact ? 'w-33' : 'min-w-0 flex-1'}>
+      <div className="field h-11 px-3.5 text-[0.95rem]">
+        <label htmlFor={id} className="shrink-0 pr-1.5 text-ink-3">
           {label}
         </label>
         <input
@@ -33,9 +33,9 @@ function PriceInput({ label, value, placeholder, onCommit, compact }: { label: s
           onChange={(e) => setText(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => e.key === 'Enter' && commit()}
-          className="tabular w-full min-w-0 bg-transparent text-sm text-ink !outline-none placeholder:text-ink-3"
+          className="h-full w-full min-w-0 bg-transparent font-medium placeholder:font-normal placeholder:text-ink-3"
         />
-        <span className="pl-1 text-sm text-ink-3">₴</span>
+        <span className="pl-1 text-ink-3">₴</span>
       </div>
     </div>
   )

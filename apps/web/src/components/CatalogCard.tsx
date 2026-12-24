@@ -8,38 +8,32 @@ export function CatalogCard({ item }: { item: CatalogItemDto }) {
   const real = item.status === 'real'
   const change = item.dayChangePercent
   return (
-    <article className="relative flex min-w-0 gap-4 rounded-2xl border border-line bg-surface p-4 transition-shadow focus-within:shadow-md hover:shadow-md">
-      <Media imageUrl={item.imageUrl} alt={item.name} categorySlug={item.category.slug} brand={item.brand} className="size-24 shrink-0 rounded-xl" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="text-xs font-medium text-ink-3">{item.category.name}</p>
-        <h3 className="mt-0.5 line-clamp-2 text-[0.95rem] font-semibold leading-snug text-ink">
-          <Link to={`/product/${item.id}`} className="outline-offset-4 after:absolute after:inset-0 after:content-['']">
+    <article className="group relative flex min-w-0 gap-4">
+      <Media imageUrl={item.imageUrl} alt={item.name} categorySlug={item.category.slug} brand={item.brand} className="size-28 shrink-0 rounded-2xl sm:size-32" />
+      <div className="flex min-w-0 flex-1 flex-col py-0.5">
+        <p className="text-[0.8rem] text-ink-3">{item.category.name}</p>
+        <h3 className="mt-0.5 line-clamp-2 text-[0.95rem] font-medium leading-snug">
+          <Link to={`/product/${item.id}`} className="outline-offset-4 after:absolute after:inset-0 after:rounded-2xl after:content-['']">
             {item.name}
           </Link>
         </h3>
-        <div className="mt-auto flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-2">
-          {item.bestPrice !== null ? (
-            <>
-              <span className="tabular text-lg font-bold text-ink">{formatPrice(item.bestPrice)}</span>
-              <span className="text-xs text-ink-3">{formatShops(item.shopsCount)}</span>
-            </>
-          ) : (
-            <span className="text-sm font-medium text-ink-3">Зараз немає в наявності</span>
-          )}
+        <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pt-2">
+          {item.bestPrice !== null ? <span className="price text-[1.3rem]">{formatPrice(item.bestPrice)}</span> : <span className="text-sm text-ink-3">Зараз немає в наявності</span>}
           {real ? (
-            <span className="tabular rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-accent-ink" title="Справжня знижка: на стільки ціна нижча за типову">
+            <span className="tag text-sm" title="Справжня знижка: на стільки ціна нижча за типову">
               −{formatPercent(item.discountPercent)}
             </span>
           ) : (
-            item.status === 'fake' && <span className="rounded-full bg-bad-weak px-2 py-0.5 text-xs font-semibold text-bad">{DEAL_STATUS_LABELS.fake}</span>
+            item.status === 'fake' && <span className="rounded-md bg-bad-weak px-2 py-1 text-xs font-semibold leading-none text-bad">{DEAL_STATUS_LABELS.fake}</span>
           )}
           {change <= -1 && (
-            <span className="tabular inline-flex items-center gap-0.5 rounded-full bg-accent-weak px-2 py-0.5 text-xs font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 text-xs font-semibold leading-none">
               <ArrowDownIcon size={12} strokeWidth={2.5} />
               {formatPercent(-change)} за добу
             </span>
           )}
         </div>
+        {item.bestPrice !== null && <p className="mt-1.5 text-[0.8rem] text-ink-3">{formatShops(item.shopsCount)}</p>}
       </div>
     </article>
   )
