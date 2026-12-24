@@ -44,14 +44,15 @@ function productLink(id: number): string {
 
 function SlidePhoto({ item }: { item: FeedItemDto }) {
   const [failed, setFailed] = useState(false)
-  const pad = 'px-[13%] pb-16 pt-[max(4rem,calc(env(safe-area-inset-top)+3.5rem))] sm:p-14'
+  // На телефоні праворуч лежать кнопки: фото трохи лівіше, щоб вони не закривали товар
+  const pad = 'pl-[6%] pr-[21%] pb-16 pt-[max(4rem,calc(env(safe-area-inset-top)+3.5rem))] sm:p-14'
   if (!item.imageUrl || failed)
     return (
       <div className={`grid size-full place-items-center ${pad}`} role="img" aria-label={`${item.brand}: фото відсутнє`}>
         <CategoryIcon slug={item.category.slug} size={112} strokeWidth={1} className="opacity-50" />
       </div>
     )
-  return <Photo src={item.imageUrl} alt={item.name} pad={pad} onError={() => setFailed(true)} />
+  return <Photo src={item.imageUrl} alt={item.name} pad={pad} ownPad="pl-[2%] pr-[18%] sm:p-4" onError={() => setFailed(true)} />
 }
 
 function RailButton({ label, onClick, active = false, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {

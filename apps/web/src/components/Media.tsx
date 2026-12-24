@@ -17,19 +17,21 @@ export const hasOwnBack = (imageUrl: string) => imageUrl.startsWith('https://img
 interface PhotoProps {
   src: string
   alt: string
-  /** Поля навколо товару; у знімка на власному тлі вони вже є на самому фото */
+  /** Поля навколо товару */
   pad: string
+  /** Те саме для знімка на власному тлі: частина полів уже є на самому фото */
+  ownPad?: string
   lazy?: boolean
   zoom?: boolean
   onError: () => void
 }
 
 /** Знімок на всю плитку (клас stage): біле тло з нею зливається, а власне тло фото заливає її цілком */
-export function Photo({ src, alt, pad, lazy = false, zoom = false, onError }: PhotoProps) {
+export function Photo({ src, alt, pad, ownPad = 'p-[4%]', lazy = false, zoom = false, onError }: PhotoProps) {
   // Без адреси нашого сайту в запиті: частина магазинів не віддає фото «чужим» сторінкам
   const common = { src, loading: lazy ? 'lazy' : 'eager', decoding: 'async', referrerPolicy: 'no-referrer', draggable: false } as const
   const own = hasOwnBack(src)
-  const img = <img {...common} alt={alt} onError={onError} className={`size-full object-contain ${zoom ? 'transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-[1.05]' : ''} ${own ? 'relative p-[4%]' : pad}`} />
+  const img = <img {...common} alt={alt} onError={onError} className={`size-full object-contain ${zoom ? 'transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-[1.05]' : ''} ${own ? `relative ${ownPad}` : pad}`} />
   if (!own) return img
   return (
     <div className="own-back absolute inset-0 overflow-hidden">

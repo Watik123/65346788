@@ -47,6 +47,14 @@ describe('normalizeRecord', () => {
     expect(r?.name).toBe('Монітор Samsung 27" ODYSSEY G5 OLED 180HZ LS27FG502SIXUA')
   })
 
+  it('сліди коду магазину в назві прибираємо: зворотні риски перед лапками, подвійні апострофи, невидимі символи', () => {
+    const name = (raw: string) => normalizeRecord('jabko', p({ name: raw }))?.name
+    expect(name("Комп\\'ютер Valve Steam Machine 512GB (Black)")).toBe("Комп'ютер Valve Steam Machine 512GB (Black)")
+    expect(name("Монітор HP 27\\'\\' OMEN 27qz IPS 165Hz")).toBe('Монітор HP 27" OMEN 27qz IPS 165Hz')
+    expect(name("Монітор 34'' SAMSUNG S34C650")).toBe('Монітор 34" SAMSUNG S34C650')
+    expect(name('Електростанція Vtoman Jump 600W (FlashSpeed \u200b\u200b600)')).toBe('Електростанція Vtoman Jump 600W (FlashSpeed 600)')
+  })
+
   it('iSpace: бренд чужих товарів беремо з назви, шаблонні дужки прибираємо', () => {
     const r = normalizeRecord('ispace', p({ name: 'CANYON TWS-11 {Бездротове} Гарнітура, Зелений', brand: 'Apple', categorySlug: 'navushnyky' }))
     expect(r).toMatchObject({ brand: 'Canyon', name: 'CANYON TWS-11 Гарнітура, Зелений' })

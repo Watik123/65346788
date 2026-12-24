@@ -57,6 +57,8 @@ export function usableImage(url: string | null | undefined): string | null {
 
 export function normalizeRecord(shopSlug: string, p: ParsedProduct): ParsedProduct | null {
   let { name, brand, categorySlug, oldPrice, modelCode } = p
+  // Сліди коду магазину в назві: «Комп\'ютер», «27\'\'», невидимі символи; два апострофи — це дюйми
+  name = name.replace(/\\(?=['"’])/g, '').replace(/''/g, '"').replace(/[\u200B\u200E\u200F\uFEFF\u00AD]/g, '')
 
   if (shopSlug === 'jabko') {
     // «(Ultra)» у Ябка — той самий товар разом із платним пакетом обслуговування: з цінами інших
