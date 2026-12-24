@@ -99,8 +99,9 @@ describe('getGame', () => {
       // Ролики: ті самі правила, але товари не з сьогоднішньої гри, щоб не видати її відповіді
       const plan = await getVideoPlan(db.prisma)
       expect(plan.day).toBe('2026-12-21')
-      expect([plan.fake.length, plan.real.length].every((n) => n > 0 && n <= 6)).toBe(true)
+      expect([plan.fake.length, plan.real.length].every((n) => n > 0 && n <= 12)).toBe(true)
       expect([...plan.fake, ...plan.real].filter((r) => game.rounds.some((g) => g.id === r.id))).toEqual([])
+      expect(plan.fake[0]?.pages).toEqual([expect.stringMatching(/^https:\/\/ktc\.example\//)])
       expect(plan.fake.every((r) => !r.real) && plan.real.every((r) => r.real)).toBe(true)
     } finally {
       await db.cleanup()

@@ -3,9 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
-import { videoCaption, type GameRoundDto, type VideoDto, type VideoPlan, type VideosResponse } from '@znyzhky/shared'
+import { videoCaption, type VideoCandidate, type VideoDto, type VideoPlan, type VideosResponse } from '@znyzhky/shared'
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { FetchError, PoliteFetcher } from '../../api/src/scraping/fetcher'
+import { photoLinks } from '../../api/src/scraping/photo-links'
 import { sceneHtml } from './scene'
 import { soundtrack } from './sound'
 import { FPS, HEIGHT, T, WIDTH } from './timeline'
@@ -20,8 +21,9 @@ const has = (name: string) => process.argv.includes(`--${name}`)
 
 /** Сторінок, що знімають кадри одночасно */
 const PAGES = Math.max(2, Math.min(4, os.cpus().length))
-/** Менше фото на весь екран виглядає мутним */
+/** Менше фото на весь екран виглядає мутним; від GOOD_PHOTO кращого вже не шукаємо */
 const MIN_PHOTO = 400
+const GOOD_PHOTO = 600
 
 const chrome = () => {
   const found = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => p && existsSync(p))
@@ -46,9 +48,23 @@ const sniff = (b: Uint8Array): string | null => {
 
 const DEMO_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#fff"/><rect x="250" y="90" width="300" height="620" rx="60" fill="#d5dade"/><circle cx="400" cy="300" r="90" fill="#aab2ba"/></svg>')}`
 
-/** Фото з відкритої адреси магазину: чесно представляємось і поважаємо robots.txt, як і під час збору цін */
-async function takePhoto(url: string, fetcher: PoliteFetcher, page: Page): Promise<string> {
-  const res = await fetcher.getBytes(url)
+/** Сайти, що не пускають роботів до себе: другий раз не питаємо */
+const closed = new Set<string>()
+
+async function polite<R>(url: string, get: (url: string) => Promise<R>): Promise<R> {
+  const { origin, host } = new URL(url)
+  if (closed.has(origin)) throw new Error(`${host} не пускає роботів`)
+  try {
+    return await get(url)
+  } catch (err) {
+    if (err instanceof FetchError && err.kind === 'robots' && err.status) closed.add(origin)
+    throw err
+  }
+}
+
+/** Одне фото як data-адреса і його більша сторона */
+async function takePhoto(url: string, fetcher: PoliteFetcher, page: Page): Promise<{ data: string; size: number }> {
+  const res = await polite(url, (u) => fetcher.getBytes(u))
   if (res.status !== 200) throw new Error(`HTTP ${res.status}`)
   const type = sniff(res.bytes)
   if (!type) throw new Error('це не фото')
@@ -59,9 +75,45 @@ async function takePhoto(url: string, fetcher: PoliteFetcher, page: Page): Promi
     await img.decode()
     return Math.max(img.naturalWidth, img.naturalHeight)
   }, data)
-  if (size < MIN_PHOTO) throw new Error(`замале фото: ${size} px`)
-  return data
+  return { data, size }
 }
+
+/**
+ * Найкраще фото товару з його сторінок у магазинах. Чесно представляємось і поважаємо robots.txt, як і під час
+ * збору цін: де роботам не раді, того магазину для ролика просто немає.
+ */
+async function findPhoto(r: VideoCandidate, fetcher: PoliteFetcher, page: Page): Promise<string | null> {
+  let best: { data: string; size: number } | null = null
+  const tryAll = async (links: string[]) => {
+    for (const link of links) {
+      if (best && best.size >= GOOD_PHOTO) return
+      try {
+        const photo = await takePhoto(link, fetcher, page)
+        if (!best || photo.size > best.size) best = photo
+      } catch (err) {
+        note(link, err)
+      }
+    }
+  }
+  for (const url of r.pages) {
+    try {
+      const res = await polite(url, (u) => fetcher.get(u))
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}`)
+      await tryAll(photoLinks(res.body, url))
+    } catch (err) {
+      note(url, err)
+    }
+    if (best && (best as { size: number }).size >= MIN_PHOTO) break
+  }
+  const found = best as { data: string; size: number } | null
+  if (!found || found.size < MIN_PHOTO) {
+    console.log(`Без фото: ${r.name}${found ? `, найбільше ${found.size} px` : ''}`)
+    return null
+  }
+  console.log(`Фото ${found.size} px: ${r.name}`)
+  return found.data
+}
+const note = (url: string, err: unknown) => console.log(`  ${new URL(url).host}: ${err instanceof Error ? err.message : String(err)}`)
 
 const ready = async (page: Page, html: string) => {
   await page.setContent(html, { waitUntil: 'load' })
@@ -128,16 +180,14 @@ async function main() {
     const css = fontCss()
     const probe = await browser.newPage()
     for (const [kind, list] of [['fake', plan.fake], ['real', plan.real]] as const) {
-      let round: GameRoundDto | undefined
+      let round: VideoCandidate | undefined
       let photo = ''
       for (const r of list) {
-        try {
-          photo = has('demo') ? DEMO_PHOTO : await takePhoto(r.imageUrl, fetcher, probe)
-          round = r
-          break
-        } catch (err) {
-          console.log(`Фото не вийшло (${new URL(r.imageUrl).host}): ${err instanceof FetchError || err instanceof Error ? err.message : String(err)}`)
-        }
+        const found = has('demo') ? DEMO_PHOTO : await findPhoto(r, fetcher, probe)
+        if (!found) continue
+        photo = found
+        round = r
+        break
       }
       if (!round) {
         console.log(`Ролика «${kind}» сьогодні немає: жодного придатного фото`)

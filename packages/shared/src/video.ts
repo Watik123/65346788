@@ -9,11 +9,14 @@ import type { GameRoundDto } from './game'
 /** Матюк у відео ріже покази, тож у роликах і підписах слово із зірочкою */
 export const VIDEO_WORD = 'наї*алово'
 
+/** Товар для ролика і його сторінки в магазинах: звідти беремо велике фото */
+export type VideoCandidate = GameRoundDto & { pages: string[] }
+
 /** Кандидати на добу, найкращі спершу: якщо фото першого не вдалось узяти, ролик буде про наступного */
 export interface VideoPlan {
   day: string | null
-  fake: GameRoundDto[]
-  real: GameRoundDto[]
+  fake: VideoCandidate[]
+  real: VideoCandidate[]
 }
 
 export interface VideoDto {
