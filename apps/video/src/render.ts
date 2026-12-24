@@ -6,8 +6,8 @@ import { videoCaption, type VideoCandidate, type VideoDto, type VideoPlan, type 
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { FetchError, PoliteFetcher } from '../../api/src/scraping/fetcher'
 import { photoLinks } from '../../api/src/scraping/photo-links'
-import { chrome, sniff, userAgent } from './browser'
-import { betterPhoto, edgeColor, isLight, type Photo, type Rgb } from './photo'
+import { chrome, measure, sniff, userAgent } from './browser'
+import { betterPhoto, isLight, type Photo } from './photo'
 import { sceneHtml } from './scene'
 import { soundtrack } from './sound'
 import { FPS, HEIGHT, T, WIDTH } from './timeline'
@@ -56,26 +56,6 @@ async function takePhoto(url: string, fetcher: PoliteFetcher, page: Page): Promi
   if (!type) throw new Error('це не фото')
   const data = `data:${type};base64,${Buffer.from(res.bytes).toString('base64')}`
   return { data, ...(await measure(data, page)) }
-}
-
-/** Розмір фото й колір його країв: малюємо зменшеним на білому (прозоре тло стане білим) і читаємо крайні пікселі */
-async function measure(data: string, page: Page): Promise<Omit<Photo, 'data'>> {
-  const { size, edge } = await page.evaluate(async (src) => {
-    const img = new Image()
-    img.src = src
-    await img.decode()
-    const n = 40
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = n
-    const g = canvas.getContext('2d') as CanvasRenderingContext2D
-    g.fillStyle = '#fff'
-    g.fillRect(0, 0, n, n)
-    g.drawImage(img, 0, 0, n, n)
-    const edge: number[][] = []
-    for (let i = 0; i < n; i++) for (const [x, y] of [[i, 0], [i, n - 1], [0, i], [n - 1, i]] as [number, number][]) edge.push([...g.getImageData(x, y, 1, 1).data].slice(0, 3))
-    return { size: Math.max(img.naturalWidth, img.naturalHeight), edge }
-  }, data)
-  return { size, back: edgeColor(edge as Rgb[]) }
 }
 
 /**

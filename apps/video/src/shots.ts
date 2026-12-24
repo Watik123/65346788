@@ -5,7 +5,8 @@ import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import { chromium, type Page } from 'playwright-core'
 import { PoliteFetcher } from '../../api/src/scraping/fetcher'
-import { chrome, sniff, userAgent } from './browser'
+import { chrome, measure, sniff, userAgent } from './browser'
+import { isLight } from './photo'
 
 /**
  * Знімає сторінки щойно зібраного сайту зі справжніми фото товарів: npm run site:shots -- --out=папка
@@ -30,9 +31,11 @@ const SHOTS: Shot[] = [
   ['product', '#/', 'phone', 'light', '#top-shelf', firstProduct],
   ['product', '#/', 'desktop', 'dark', '#top-shelf', firstProduct],
   ['game', '#/game', 'phone', 'light', '#main button'],
-  ['for-you', '#/for-you', 'phone', 'light', 'section[data-index]'],
+  // «Для вас» спершу питає про бюджет: пропускаємо, щоб побачити саму стрічку
+  ['for-you', '#/for-you', 'phone', 'light', 'section[data-index]', (p) => p.getByRole('button', { name: 'Пропустити' }).click()],
   ['catalog', '#/catalog', 'desktop', 'light', '#main h2'],
   ['rejected', '#/rejected', 'desktop', 'light', 'article'],
+  ['jabko', '#/?shop=jabko', 'desktop', 'light', 'article', (p) => p.evaluate(() => scrollTo(0, 700))],
 ]
 
 const server = createServer((req, res) => {
@@ -77,8 +80,6 @@ try {
         const got = await (photos.get(key) ?? photos.set(key, photo(key)).get(key))
         await (got ? route.fulfill({ body: got.body, contentType: got.type }) : route.abort()).catch(() => {})
       })
-      // «Для вас» спершу питає про бюджет: порожній профіль цього не питає
-      await page.addInitScript(() => localStorage.setItem('reels-v2', ''))
       await page.goto(home + url)
       await page.waitForSelector(wait, { timeout: 20_000 })
       await act?.(page)
@@ -90,8 +91,19 @@ try {
       await ctx.close()
     }),
   )
-  const got = await Promise.all(photos.values())
-  console.log(`Знімків: ${SHOTS.length}, фото: ${got.filter(Boolean).length} із ${got.length}`)
+  // На якому тлі знімають магазини: від цього залежить, як фото лягає на плитку (Media.tsx)
+  const page = await browser.newPage()
+  const backs = new Map<string, { all: number; notLight: number }>()
+  for (const [url, wait] of photos) {
+    const got = await wait
+    if (!got) continue
+    const n = backs.get(new URL(url).host) ?? { all: 0, notLight: 0 }
+    n.all++
+    if (!isLight((await measure(`data:${got.type};base64,${got.body.toString('base64')}`, page)).back)) n.notLight++
+    backs.set(new URL(url).host, n)
+  }
+  console.log(`Знімків: ${SHOTS.length}, фото: ${[...backs.values()].reduce((sum, n) => sum + n.all, 0)} із ${photos.size}`)
+  for (const [host, n] of backs) console.log(`Фото ${host}: ${n.all}, не на світлому тлі: ${n.notLight}`)
 } finally {
   await browser.close()
   server.close()

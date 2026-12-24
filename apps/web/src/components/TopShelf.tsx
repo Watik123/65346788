@@ -2,24 +2,28 @@ import { DEFAULT_TOP_BUDGET, formatPercent, formatPrice, pickTop, type FeedItemD
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useDeals } from '../lib/queries'
-import { ChevronLeftIcon, ChevronRightIcon } from './icons'
-import { Media } from './Media'
+import { CategoryIcon, ChevronLeftIcon, ChevronRightIcon } from './icons'
+import { hasOwnBack, Media } from './Media'
 import { PriceBars } from './PriceBars'
 
 const SHELF_SIZE = 10
 
 /** Перша знахідка — великий жовтий цінник, фото на ньому чорно-біле, ніби надруковане на папері */
 function LeadLabel({ item }: { item: FeedItemDto }) {
+  const [failed, setFailed] = useState(false)
   return (
     <li className="group relative isolate flex w-[min(84vw,22rem)] shrink-0 snap-start scroll-ml-4 flex-col overflow-hidden rounded-2xl bg-tag p-4 text-tag-ink sm:w-[33rem] sm:scroll-ml-6 sm:rounded-3xl sm:p-6 xl:scroll-ml-8">
-      {item.imageUrl && (
+      {item.imageUrl && !failed ? (
         <img
           src={item.imageUrl}
           alt=""
           decoding="async"
           referrerPolicy="no-referrer"
-          className="absolute -right-[4%] top-[4%] -z-10 h-[62%] w-[56%] object-contain mix-blend-multiply contrast-[1.15] grayscale transition-transform duration-700 ease-(--ease-out-soft) group-hover:scale-[1.04] sm:top-[6%] sm:h-[74%] sm:w-[50%]"
+          onError={() => setFailed(true)}
+          className={`absolute -z-10 mix-blend-multiply contrast-[1.15] grayscale transition-transform duration-700 ease-(--ease-out-soft) group-hover:scale-[1.04] ${hasOwnBack(item.imageUrl) ? 'right-4 top-4 h-[50%] rounded-xl sm:right-6 sm:top-6 sm:h-[62%] sm:rounded-2xl' : '-right-[4%] top-[4%] h-[62%] w-[56%] object-contain sm:top-[6%] sm:h-[74%] sm:w-[50%]'}`}
         />
+      ) : (
+        <CategoryIcon slug={item.category.slug} strokeWidth={1} className="absolute right-[9%] top-[13%] -z-10 size-[34%] opacity-35 sm:size-[36%]" />
       )}
       <p className="display text-[2.6rem] sm:text-[3.4rem]">−{formatPercent(item.discountPercent)}</p>
       <p className="mt-2 line-clamp-3 w-[48%] text-sm font-medium leading-snug sm:mt-3 sm:line-clamp-4 sm:text-base sm:leading-snug">
@@ -73,7 +77,7 @@ export function TopShelf() {
         </div>
       </div>
       <ul ref={list} onScroll={onScroll} className="-mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:mt-5 sm:gap-5 sm:px-6 xl:-mx-8 xl:px-8 [&::-webkit-scrollbar]:hidden">
-        <LeadLabel item={lead} />
+        <LeadLabel key={lead.id} item={lead} />
         {rest.map((item) => (
           <li key={item.id} className="group relative w-40 shrink-0 snap-start scroll-ml-4 sm:w-52 sm:scroll-ml-6 xl:scroll-ml-8">
             <Media imageUrl={item.imageUrl} alt="" categorySlug={item.category.slug} brand={item.brand} className="aspect-square w-full rounded-2xl sm:rounded-3xl" />

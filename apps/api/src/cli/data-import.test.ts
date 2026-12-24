@@ -46,12 +46,20 @@ describe('фото товару', () => {
   }, 90_000)
 
   it('з кількох магазинів — той, де товар бачили останнім; серед рівних — адреса, що довше не змінювалась', () => {
-    const gone = { imageUrl: 'gone', imageSince: '2026-10-01', lastSeen: '2026-11-28' }
-    const renamed = { imageUrl: 'renamed', imageSince: '2026-12-10', lastSeen: '2026-12-21' }
-    const stable = { imageUrl: 'stable', imageSince: '2026-11-06', lastSeen: '2026-12-21' }
-    const none = { imageUrl: null, imageSince: '2026-10-01', lastSeen: '2026-12-21' }
+    const gone = { shop: 'ktc', imageUrl: 'gone', imageSince: '2026-10-01', lastSeen: '2026-11-28' }
+    const renamed = { shop: 'moyo', imageUrl: 'renamed', imageSince: '2026-12-10', lastSeen: '2026-12-21' }
+    const stable = { shop: 'foxtrot', imageUrl: 'stable', imageSince: '2026-11-06', lastSeen: '2026-12-21' }
+    const none = { shop: 'ttt', imageUrl: null, imageSince: '2026-10-01', lastSeen: '2026-12-21' }
     expect(pickImage([gone, none, renamed, stable])).toBe('stable')
     expect(pickImage([gone, none])).toBe('gone')
     expect(pickImage([none])).toBeNull()
+  })
+
+  it('фото Ябка на темному тлі — лише коли іншого свіжого немає', () => {
+    const dark = { shop: 'jabko', imageUrl: 'dark', imageSince: '2026-10-01', lastSeen: '2026-12-21' }
+    const light = { shop: 'ktc', imageUrl: 'light', imageSince: '2026-12-20', lastSeen: '2026-12-21' }
+    const gone = { shop: 'ktc', imageUrl: 'gone', imageSince: '2026-10-01', lastSeen: '2026-11-28' }
+    expect(pickImage([dark, light])).toBe('light')
+    expect(pickImage([gone, dark])).toBe('dark')
   })
 })

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link } from 'react-router'
 import { isStaticMode } from '../api/client'
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, BanIcon, CategoryIcon, CheckIcon, CloseIcon, ExternalIcon, FilterIcon, HeartIcon, LinkIcon } from '../components/icons'
+import { Photo } from '../components/Media'
 import { Notice } from '../components/Notice'
 import { PriceBars } from '../components/PriceBars'
 import { Sheet } from '../components/Sheet'
@@ -41,21 +42,23 @@ function productLink(id: number): string {
   return isStaticMode ? `${base}#/product/${id}` : `${window.location.origin}/product/${id}`
 }
 
-function Photo({ item, className = '' }: { item: FeedItemDto; className?: string }) {
+function SlidePhoto({ item }: { item: FeedItemDto }) {
   const [failed, setFailed] = useState(false)
+  const pad = 'px-[13%] pb-16 pt-[max(4rem,calc(env(safe-area-inset-top)+3.5rem))] sm:p-14'
   if (!item.imageUrl || failed)
     return (
-      <div className={`grid place-items-center ${className}`} role="img" aria-label={`${item.brand}: фото відсутнє`}>
+      <div className={`grid size-full place-items-center ${pad}`} role="img" aria-label={`${item.brand}: фото відсутнє`}>
         <CategoryIcon slug={item.category.slug} size={112} strokeWidth={1} className="opacity-50" />
       </div>
     )
-  return <img src={item.imageUrl} alt={item.name} decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setFailed(true)} className={`object-contain ${className}`} />
+  return <Photo src={item.imageUrl} alt={item.name} pad={pad} onError={() => setFailed(true)} />
 }
 
 function RailButton({ label, onClick, active = false, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className="group flex w-16 flex-col items-center gap-1.5 text-[0.7rem] font-medium leading-none text-stage-ink sm:text-ink-2">
-      <span className={`grid size-12 place-items-center rounded-2xl transition-[background-color,color,transform] duration-200 ease-(--ease-out-soft) group-active:scale-90 ${active ? 'bg-ink text-canvas' : 'bg-canvas text-ink sm:bg-surface-2 sm:group-hover:bg-surface-3'}`}>{children}</span>
+    // На телефоні кнопки лежать на фото, тож підпис теж на плитці: читається на будь-якому тлі
+    <button type="button" onClick={onClick} aria-pressed={active} className={`group flex w-17 flex-col items-center gap-1.5 rounded-2xl py-2.5 text-[0.68rem] font-medium leading-none transition-[background-color,color,transform] duration-200 ease-(--ease-out-soft) active:scale-95 sm:w-16 sm:bg-transparent sm:py-0 sm:text-[0.7rem] sm:text-ink-2 ${active ? 'bg-ink text-canvas' : 'bg-canvas text-ink'}`}>
+      <span className={`grid size-6 place-items-center rounded-2xl transition-colors duration-200 sm:size-12 ${active ? 'sm:bg-ink sm:text-canvas' : 'sm:bg-surface-2 sm:text-ink sm:group-hover:bg-surface-3'}`}>{children}</span>
       <span className="whitespace-nowrap">{label}</span>
     </button>
   )
@@ -65,7 +68,7 @@ function ShareRailButton({ id }: { id: number }) {
   const [copied, setCopied] = useState(false)
   return (
     <RailButton
-      label={copied ? 'Скопійовано' : 'Посилання'}
+      label={copied ? 'Готово' : 'Посилання'}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(productLink(id))
@@ -98,12 +101,12 @@ function Slide({ item, index, liked, near, onSignal, onNotInterested }: SlidePro
       <div className="flex min-h-0 w-full max-w-[30rem] flex-1 flex-col sm:flex-none sm:px-4 sm:pt-14">
         {/* На телефоні фото займає весь верх екрана */}
         <div className="relative min-h-0 flex-1 sm:flex-none">
-          <div className="stage h-full overflow-hidden rounded-b-[2rem] sm:h-[min(50dvh,30rem)] sm:rounded-[2rem]">
-            {near ? <Photo item={item} className="size-full px-[13%] pb-16 pt-[max(4rem,calc(env(safe-area-inset-top)+3.5rem))] sm:p-14" /> : null}
+          <div className="stage relative h-full overflow-hidden rounded-b-[2rem] sm:h-[min(50dvh,30rem)] sm:rounded-[2rem]">
+            {near ? <SlidePhoto item={item} /> : null}
           </div>
           <p className="absolute bottom-4 left-4 flex items-center gap-2 sm:bottom-5 sm:left-5">
             <span className="tag text-[1.75rem]">−{formatPercent(item.discountPercent)}</span>
-            {(fresh || lowest) && <span className="max-w-32 text-balance text-[0.8rem] font-medium leading-tight text-stage-ink">{lowest ? 'Найнижча ціна за 30 днів' : 'Ціна щойно впала'}</span>}
+            {(fresh || lowest) && <span className="rounded-[7px] bg-tag-ink px-2 py-1.5 text-xs font-semibold leading-none text-white">{lowest ? 'Найнижча ціна за 30 днів' : 'Ціна щойно впала'}</span>}
           </p>
           {/* Дії праворуч від фото, як у відеострічках */}
           <div className="absolute right-2 top-1/2 flex -translate-y-1/2 flex-col gap-4 sm:-right-20">

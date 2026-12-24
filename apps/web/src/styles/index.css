@@ -331,6 +331,18 @@
     filter: brightness(1.05) var(--stage-filter, );
     mix-blend-mode: multiply;
   }
+  /* Знімок на власному темному тлі: підкладка теж темна, інакше світле просвічує по заокруглених краях.
+     Трапиться такий знімок на білому — трохи притемнений, він однаково зіллється з сусідніми плитками */
+  &:has(.own-back) {
+    background: #1b1b1b;
+  }
+  & .own-back {
+    filter: brightness(0.95) var(--stage-filter, );
+  }
+  & .own-back img {
+    filter: none;
+    mix-blend-mode: normal;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -90,14 +90,17 @@ function stableId(key: string, used: Set<number>): number {
   return id
 }
 
+/** Магазини, що знімають товари на темному: серед світлих карток таке фото помітно вибивається */
+const DARK_PHOTOS = new Set(['jabko'])
+
 /**
- * Фото товару, що є в кількох магазинах: з магазину, де його бачили останнім (там адреса найімовірніше жива),
- * а серед рівних — та адреса, що довше не змінювалась
+ * Фото товару, що є в кількох магазинах: з магазину, де його бачили останнім (там адреса найімовірніше жива);
+ * серед рівних — на світлому тлі, а далі та адреса, що довше не змінювалась
  */
-export function pickImage(members: Pick<OfferState, 'imageUrl' | 'imageSince' | 'lastSeen'>[]): string | null {
-  const withImage = members.filter((m) => m.imageUrl)
-  if (withImage.length === 0) return null
-  return withImage.reduce((a, b) => (b.lastSeen > a.lastSeen || (b.lastSeen === a.lastSeen && b.imageSince < a.imageSince) ? b : a)).imageUrl
+export function pickImage(members: Pick<OfferState, 'shop' | 'imageUrl' | 'imageSince' | 'lastSeen'>[]): string | null {
+  const better = (a: (typeof members)[number], b: (typeof members)[number]) =>
+    b.lastSeen.localeCompare(a.lastSeen) || Number(DARK_PHOTOS.has(a.shop)) - Number(DARK_PHOTOS.has(b.shop)) || a.imageSince.localeCompare(b.imageSince)
+  return members.filter((m) => m.imageUrl).sort(better)[0]?.imageUrl ?? null
 }
 
 function runStatus(root: string, date: string, shop: string): string | null {

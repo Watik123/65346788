@@ -11,6 +11,35 @@ interface Props {
   pad?: string
 }
 
+/** Ябко знімає товари на темному. На світлій плитці такий знімок виглядає чорним квадратом, тож плитка бере колір самого фото */
+export const hasOwnBack = (imageUrl: string) => imageUrl.startsWith('https://img.jabko.ua/')
+
+interface PhotoProps {
+  src: string
+  alt: string
+  /** Поля навколо товару; у знімка на власному тлі вони вже є на самому фото */
+  pad: string
+  lazy?: boolean
+  zoom?: boolean
+  onError: () => void
+}
+
+/** Знімок на всю плитку (клас stage): біле тло з нею зливається, а власне тло фото заливає її цілком */
+export function Photo({ src, alt, pad, lazy = false, zoom = false, onError }: PhotoProps) {
+  // Без адреси нашого сайту в запиті: частина магазинів не віддає фото «чужим» сторінкам
+  const common = { src, loading: lazy ? 'lazy' : 'eager', decoding: 'async', referrerPolicy: 'no-referrer', draggable: false } as const
+  const own = hasOwnBack(src)
+  const img = <img {...common} alt={alt} onError={onError} className={`size-full object-contain ${zoom ? 'transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-[1.05]' : ''} ${own ? 'relative p-[4%]' : pad}`} />
+  if (!own) return img
+  return (
+    <div className="own-back absolute inset-0 overflow-hidden">
+      {/* Те саме фото, збільшене так, що плитку вкриває його куток, тобто саме тло */}
+      <img {...common} alt="" className="absolute inset-0 size-full origin-[1%_1%] scale-[30] object-cover object-left-top" />
+      {img}
+    </div>
+  )
+}
+
 /**
  * Фото товару на світлій плитці: біле тло знімка з нею зливається. Немає фото або воно не завантажилось
  * (магазин прибрав його, мережа) — спокійна заглушка зі значком категорії замість битої картинки.
@@ -19,17 +48,8 @@ export function Media({ imageUrl, alt, categorySlug, brand, className = '', pad 
   const [failed, setFailed] = useState<string | null>(null)
   if (imageUrl && failed !== imageUrl) {
     return (
-      <div className={`stage overflow-hidden ${className}`}>
-        {/* Без адреси нашого сайту в запиті: частина магазинів не віддає фото «чужим» сторінкам */}
-        <img
-          src={imageUrl}
-          alt={alt}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          className={`size-full object-contain transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-[1.05] ${pad}`}
-          onError={() => setFailed(imageUrl)}
-        />
+      <div className={`stage relative overflow-hidden ${className}`}>
+        <Photo src={imageUrl} alt={alt} pad={pad} lazy zoom onError={() => setFailed(imageUrl)} />
       </div>
     )
   }

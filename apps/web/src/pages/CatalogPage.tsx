@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { CatalogCard } from '../components/CatalogCard'
 import { CategoryIcon, CloseIcon, SearchIcon } from '../components/icons'
+import { hasOwnBack } from '../components/Media'
 import { Notice } from '../components/Notice'
 import { PageHead } from '../components/PageHead'
 import { Pagination } from '../components/Pagination'
@@ -53,7 +54,7 @@ function TilePhoto({ slug, imageUrl }: { slug: string; imageUrl: string | undefi
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="absolute bottom-[6%] right-[5%] h-[56%] w-[58%] object-contain object-right-bottom transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-[1.06]"
+      className={`absolute transition-transform duration-500 ease-(--ease-out-soft) group-hover:scale-[1.06] ${hasOwnBack(imageUrl) ? 'bottom-3 right-3 h-[54%] rounded-xl sm:rounded-2xl' : 'bottom-[6%] right-[5%] h-[56%] w-[58%] object-contain object-right-bottom'}`}
     />
   )
 }
@@ -61,10 +62,13 @@ function TilePhoto({ slug, imageUrl }: { slug: string; imageUrl: string | undefi
 /** Плитки категорій: з них починають, коли ще нічого не шукали й не вибрали */
 function CategoryTiles({ categories }: { categories: FiltersResponse['categories'] }) {
   const { data: deals } = useDeals()
-  // На плитку — фото найцікавішої знижки категорії: вони вже завантажені разом зі стрічкою
+  // На плитку — фото найцікавішої знижки категорії (вони вже завантажені разом зі стрічкою), краще на світлому тлі
   const photos = useMemo(() => {
     const m = new Map<string, string>()
-    for (const d of deals ?? []) if (d.imageUrl && !m.has(d.category.slug)) m.set(d.category.slug, d.imageUrl)
+    for (const { imageUrl, category } of deals ?? []) {
+      const taken = m.get(category.slug)
+      if (imageUrl && (!taken || (hasOwnBack(taken) && !hasOwnBack(imageUrl)))) m.set(category.slug, imageUrl)
+    }
     return m
   }, [deals])
   return (
