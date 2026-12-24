@@ -6,6 +6,7 @@ import { videoCaption, type VideoCandidate, type VideoDto, type VideoPlan, type 
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { FetchError, PoliteFetcher } from '../../api/src/scraping/fetcher'
 import { photoLinks } from '../../api/src/scraping/photo-links'
+import { betterPhoto, edgeColor, isLight, type Photo, type Rgb } from './photo'
 import { sceneHtml } from './scene'
 import { soundtrack } from './sound'
 import { FPS, HEIGHT, T, WIDTH } from './timeline'
@@ -61,34 +62,49 @@ async function polite<R>(url: string, get: (url: string) => Promise<R>): Promise
   }
 }
 
-/** Одне фото як data-адреса і його більша сторона */
-async function takePhoto(url: string, fetcher: PoliteFetcher, page: Page): Promise<{ data: string; size: number }> {
+/** Одне фото як data-адреса, його більша сторона й колір тла */
+async function takePhoto(url: string, fetcher: PoliteFetcher, page: Page): Promise<Photo> {
   const res = await polite(url, (u) => fetcher.getBytes(u))
   if (res.status !== 200) throw new Error(`HTTP ${res.status}`)
   const type = sniff(res.bytes)
   if (!type) throw new Error('це не фото')
   const data = `data:${type};base64,${Buffer.from(res.bytes).toString('base64')}`
-  const size = await page.evaluate(async (src) => {
+  return { data, ...(await measure(data, page)) }
+}
+
+/** Розмір фото й колір його країв: малюємо зменшеним на білому (прозоре тло стане білим) і читаємо крайні пікселі */
+async function measure(data: string, page: Page): Promise<Omit<Photo, 'data'>> {
+  const { size, edge } = await page.evaluate(async (src) => {
     const img = new Image()
     img.src = src
     await img.decode()
-    return Math.max(img.naturalWidth, img.naturalHeight)
+    const n = 40
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = n
+    const g = canvas.getContext('2d') as CanvasRenderingContext2D
+    g.fillStyle = '#fff'
+    g.fillRect(0, 0, n, n)
+    g.drawImage(img, 0, 0, n, n)
+    const edge: number[][] = []
+    for (let i = 0; i < n; i++) for (const [x, y] of [[i, 0], [i, n - 1], [0, i], [n - 1, i]] as [number, number][]) edge.push([...g.getImageData(x, y, 1, 1).data].slice(0, 3))
+    return { size: Math.max(img.naturalWidth, img.naturalHeight), edge }
   }, data)
-  return { data, size }
+  return { size, back: edgeColor(edge as Rgb[]) }
 }
 
 /**
  * Найкраще фото товару з його сторінок у магазинах. Чесно представляємось і поважаємо robots.txt, як і під час
  * збору цін: де роботам не раді, того магазину для ролика просто немає.
  */
-async function findPhoto(r: VideoCandidate, fetcher: PoliteFetcher, page: Page): Promise<string | null> {
-  let best: { data: string; size: number } | null = null
+async function findPhoto(r: VideoCandidate, fetcher: PoliteFetcher, page: Page): Promise<Photo | null> {
+  let best: Photo | null = null
+  const enough = (size: number) => best !== null && isLight(best.back) && best.size >= size
   const tryAll = async (links: string[]) => {
     for (const link of links) {
-      if (best && best.size >= GOOD_PHOTO) return
+      if (enough(GOOD_PHOTO)) return
       try {
         const photo = await takePhoto(link, fetcher, page)
-        if (!best || photo.size > best.size) best = photo
+        if (betterPhoto(photo, best, MIN_PHOTO)) best = photo
       } catch (err) {
         note(link, err)
       }
@@ -102,15 +118,15 @@ async function findPhoto(r: VideoCandidate, fetcher: PoliteFetcher, page: Page):
     } catch (err) {
       note(url, err)
     }
-    if (best && (best as { size: number }).size >= MIN_PHOTO) break
+    if (enough(MIN_PHOTO)) break
   }
-  const found = best as { data: string; size: number } | null
+  const found = best as Photo | null
   if (!found || found.size < MIN_PHOTO) {
     console.log(`Без фото: ${r.name}${found ? `, найбільше ${found.size} px` : ''}`)
     return null
   }
-  console.log(`Фото ${found.size} px: ${r.name}`)
-  return found.data
+  console.log(`Фото ${found.size} px${isLight(found.back) ? '' : ', тло не світле'}: ${r.name}`)
+  return found
 }
 const note = (url: string, err: unknown) => console.log(`  ${new URL(url).host}: ${err instanceof Error ? err.message : String(err)}`)
 
@@ -180,22 +196,22 @@ async function main() {
     const probe = await browser.newPage()
     for (const [kind, list] of [['fake', plan.fake], ['real', plan.real]] as const) {
       let round: VideoCandidate | undefined
-      let photo = ''
+      let photo: Photo | undefined
       for (const r of list) {
-        const found = has('demo') ? DEMO_PHOTO : await findPhoto(r, fetcher, probe)
+        const found = has('demo') ? { data: DEMO_PHOTO, ...(await measure(DEMO_PHOTO, probe)) } : await findPhoto(r, fetcher, probe)
         if (!found) continue
         photo = found
         round = r
         break
       }
-      if (!round) {
+      if (!round || !photo) {
         console.log(`Ролика «${kind}» сьогодні немає: жодного придатного фото`)
         continue
       }
       const started = Date.now()
       const name = `${day}-${round.id}`
       const mp4 = path.join(dir, `${name}.mp4`)
-      await film(browser, sceneHtml(round, day, photo, css), round.real, mp4, path.join(dir, `${name}.jpg`))
+      await film(browser, sceneHtml(round, day, photo.data, css, photo.back ?? undefined), round.real, mp4, path.join(dir, `${name}.jpg`))
       const bytes = statSync(mp4).size
       videos.push({ file: `data/video/${name}.mp4`, poster: `data/video/${name}.jpg`, productId: round.id, name: round.name, real: round.real, caption: videoCaption(round), bytes })
       write(videos)

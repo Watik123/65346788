@@ -1,5 +1,6 @@
 import { videoCaption, type GameRoundDto } from '@znyzhky/shared'
 import { describe, expect, it } from 'vitest'
+import { betterPhoto, edgeColor, isLight, type Photo, type Rgb } from './photo'
 import { sceneHtml } from './scene'
 import { soundtrack } from './sound'
 import { FPS, T } from './timeline'
@@ -31,6 +32,34 @@ describe('сцена ролика', () => {
     expect(Number.isInteger(Math.round(T.end * FPS * 1000) / 1000)).toBe(true)
     const order = [0, T.question, ...T.count, T.reveal, T.stamp, T.fact, T.outro, T.end]
     expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+})
+
+describe('фото товару', () => {
+  const edge = (...parts: [Rgb, number][]) => parts.flatMap(([c, n]) => Array.from({ length: n }, () => c))
+  const white: Rgb = [255, 255, 255]
+  const dark: Rgb = [28, 28, 27]
+  const photo = (back: Rgb | null, size: number): Photo => ({ data: '', back, size })
+
+  it('впізнає тло за краями, навіть якщо товар місцями торкається краю', () => {
+    expect(edgeColor(edge([white, 130], [[90, 20, 20], 30]))).toEqual(white)
+    expect(edgeColor(edge([dark, 150], [[70, 80, 120], 10]))).toEqual(dark)
+    expect(edgeColor(edge([white, 60], [[180, 140, 90], 50], [[40, 60, 30], 50]))).toBeNull()
+    expect(edgeColor([])).toBeNull()
+    expect([isLight(white), isLight(dark), isLight(null)]).toEqual([true, false, false])
+  })
+
+  it('світле тло важливіше за розмір, але замале фото не бере', () => {
+    expect(betterPhoto(photo(white, 500), photo(dark, 1200), 400)).toBe(true)
+    expect(betterPhoto(photo(dark, 1200), photo(white, 500), 400)).toBe(false)
+    expect(betterPhoto(photo(white, 200), photo(dark, 1200), 400)).toBe(false)
+    expect(betterPhoto(photo(white, 900), photo(white, 500), 400)).toBe(true)
+    expect(betterPhoto(photo(dark, 300), null, 400)).toBe(true)
+  })
+
+  it('картка в ролику того ж кольору, що тло фото', () => {
+    expect(sceneHtml(round(), '2026-12-23', 'data:image/png;base64,AA', '', dark)).toContain('background:rgb(28,28,27)')
+    expect(scene(round())).toContain('background:rgb(255,255,255)')
   })
 })
 

@@ -47,7 +47,7 @@ const sign = (ok: boolean) => `<svg width="44" height="44" viewBox="0 0 24 24" f
  * Важливе тримаємо між 150 і 1500 px по висоті й ближче до середини: зверху, знизу і праворуч застосунки
  * малюють свої кнопки й підписи.
  */
-export function sceneHtml(r: GameRoundDto, day: string, photo: string, fontCss: string): string {
+export function sceneHtml(r: GameRoundDto, day: string, photo: string, fontCss: string, back: readonly number[] = [255, 255, 255]): string {
   const c = chart(r)
   const old = nb(formatPrice(r.oldPrice))
   const price = nb(formatPrice(r.price))
@@ -79,7 +79,7 @@ body{width:${WIDTH}px;height:${HEIGHT}px;overflow:hidden;background:var(--bg);co
 .title{top:232px;height:196px;display:flex;align-items:center;font-size:86px;line-height:1.08;font-weight:700;text-wrap:balance}
 .title b{font-weight:700;white-space:nowrap}
 .title .claimed{display:inline-block;border:6px solid;border-radius:22px;padding:0 16px 4px 12px;line-height:1.02}
-.photo{top:452px;height:640px;border-radius:56px;background:#fff;overflow:hidden;animation:shrink .5s ${T.reveal}s cubic-bezier(.3,0,.1,1) forwards}
+.photo{top:452px;height:640px;border-radius:56px;background:rgb(${back.join()});overflow:hidden;animation:shrink .5s ${T.reveal}s cubic-bezier(.3,0,.1,1) forwards}
 .photo img{width:100%;height:100%;object-fit:contain;padding:36px;animation:zoom ${T.stamp}s 0s linear both}
 .info{top:1122px;animation:lift .5s ${T.reveal}s cubic-bezier(.3,0,.1,1) forwards}
 .name{font-size:46px;line-height:1.2;font-weight:500;color:var(--ink2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
