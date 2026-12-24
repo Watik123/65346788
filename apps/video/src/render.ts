@@ -1,11 +1,12 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { videoCaption, type VideoCandidate, type VideoDto, type VideoPlan, type VideosResponse } from '@znyzhky/shared'
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { FetchError, PoliteFetcher } from '../../api/src/scraping/fetcher'
 import { photoLinks } from '../../api/src/scraping/photo-links'
+import { chrome, sniff, userAgent } from './browser'
 import { betterPhoto, edgeColor, isLight, type Photo, type Rgb } from './photo'
 import { sceneHtml } from './scene'
 import { soundtrack } from './sound'
@@ -25,25 +26,10 @@ const PAGES = Math.max(2, Math.min(4, os.cpus().length))
 const MIN_PHOTO = 400
 const GOOD_PHOTO = 600
 
-const chrome = () => {
-  const found = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => p && existsSync(p))
-  if (!found) throw new Error('Не знайдено Chrome: вкажіть шлях у CHROME_PATH')
-  return found
-}
-
 /** Шрифт сайту всередині сторінки: сцена нічого не вантажить з мережі */
 function fontCss(): string {
   const dir = path.join(ROOT, 'apps/web/src/styles')
   return readFileSync(path.join(dir, 'fonts.css'), 'utf8').replace(/url\('([^']+)'\)/g, (_, f: string) => `url(data:font/woff2;base64,${readFileSync(path.join(dir, f)).toString('base64')})`)
-}
-
-const sniff = (b: Uint8Array): string | null => {
-  const head = Buffer.from(b.subarray(0, 16)).toString('latin1')
-  if (head.startsWith('\xff\xd8')) return 'image/jpeg'
-  if (head.startsWith('\x89PNG')) return 'image/png'
-  if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') return 'image/webp'
-  if (head.slice(4, 12) === 'ftypavif') return 'image/avif'
-  return null
 }
 
 const DEMO_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#fff"/><rect x="250" y="90" width="300" height="620" rx="60" fill="#d5dade"/><circle cx="400" cy="300" r="90" fill="#aab2ba"/></svg>')}`
@@ -187,8 +173,7 @@ async function main() {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })
 
-  const contact = process.env.SCRAPER_CONTACT ?? 'https://github.com/Watik123/65346788'
-  const fetcher = new PoliteFetcher({ shop: 'video', userAgent: process.env.SCRAPER_USER_AGENT ?? `ZnyzhkyBot/0.1 (+${contact})`, retries: 1 })
+  const fetcher = new PoliteFetcher({ shop: 'video', userAgent: userAgent(), retries: 1 })
   const browser = await chromium.launch({ executablePath: chrome(), args: ['--no-sandbox', '--force-color-profile=srgb', '--hide-scrollbars'] })
   const videos: VideoDto[] = []
   try {

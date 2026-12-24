@@ -30,6 +30,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build -w @znyzhky/web",
     "site:build": "node scripts/build-site.mjs",
+    "site:shots": "npm run shots -w @znyzhky/video --",
     "video:render": "npm run render -w @znyzhky/video --"
   },
   "devDependencies": {

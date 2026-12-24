@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       preview:
-        description: 'Показати в журналі кадри сьогоднішніх роликів'
+        description: 'Показати в журналі кадри роликів і знімки сторінок зі справжніми фото'
         type: boolean
         default: false
 
@@ -79,3 +79,13 @@ jobs:
         uses: actions/deploy-pages@v4
       - id: deployment
         run: echo "page_url=${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}" >> "$GITHUB_OUTPUT"
+      # Сайт уже викладено: знімки потрібні лише для перевірки вигляду, тож нічого не затримують
+      - name: Знімки сторінок
+        if: inputs.preview
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          SCRAPER_CONTACT: https://github.com/${{ github.repository }}
+        run: |
+          npm run site:shots -- --out="$RUNNER_TEMP/shots"
+          for f in "$RUNNER_TEMP"/shots/*.jpg; do base64 -w 4000 "$f" | sed "s/^/SHOT $(basename "$f" .jpg) /"; done

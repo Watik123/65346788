@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "render": "tsx src/render.ts",
+    "shots": "tsx src/shots.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json"
   },
