@@ -8,6 +8,11 @@ on:
     workflows: ['Збір цін']
     types: [completed]
   workflow_dispatch:
+    inputs:
+      preview:
+        description: 'Показати в журналі кадри сьогоднішніх роликів'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,6 +45,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run site:build
+      # Щоденні ролики для TikTok і Reels. Це додаток: якщо не вийшло, сайт усе одно публікуємо
+      - name: Ролики
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          SCRAPER_CONTACT: https://github.com/${{ github.repository }}
+        run: |
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg)
+          npm run video:render -- --preview="$RUNNER_TEMP/sheet.jpg"
+      - name: Кадри роликів
+        if: inputs.preview
+        continue-on-error: true
+        run: base64 -w 4000 "$RUNNER_TEMP/sheet.jpg" | sed 's/^/SHEET /'
       - name: Сторінка й дані
         run: |
           mkdir -p _site

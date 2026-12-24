@@ -5,6 +5,7 @@ import { REPO_ROOT } from '../lib/database-url'
 import { createPrisma } from '../lib/db'
 import type { PrismaClient } from '../generated/prisma/client'
 import { getGame } from '../services/game'
+import { getVideoPlan } from '../services/video'
 import { buildSnapshot } from './export-snapshot'
 
 /**
@@ -43,6 +44,8 @@ async function main() {
   const prisma = createPrisma()
   try {
     const r = await exportStatic(prisma, out)
+    // План роликів лежить поруч із data, а не в ній: на сайт потрапляють лише готові відео
+    writeFileSync(path.join(out, '../video-plan.json'), JSON.stringify(await getVideoPlan(prisma)))
     console.log(`Дані сайту: ${r.files.length} файлів, ${(r.bytes / 1024 / 1024).toFixed(1)} МБ, товарів ${r.products} → ${path.relative(REPO_ROOT, out)}`)
   } finally {
     await prisma.$disconnect()

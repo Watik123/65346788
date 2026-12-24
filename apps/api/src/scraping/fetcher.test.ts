@@ -57,6 +57,13 @@ describe('PoliteFetcher: robots.txt', () => {
     expect(pages(calls)).toEqual([])
   })
 
+  it('фото бере за тими самими правилами й віддає байти без змін', async () => {
+    const { fetcher, calls } = setup({ [`${ORIGIN}/robots.txt`]: [{ body: 'User-agent: *\nDisallow: /private' }], [`${ORIGIN}/1.jpg`]: [{ body: 'фото' }], [`${ORIGIN}/private/2.jpg`]: [{ body: 'ні' }] })
+    expect(Buffer.from((await fetcher.getBytes(`${ORIGIN}/1.jpg`)).bytes).toString()).toBe('фото')
+    await expect(fetcher.getBytes(`${ORIGIN}/private/2.jpg`)).rejects.toMatchObject({ kind: 'robots' })
+    expect(pages(calls)).toEqual([`${ORIGIN}/1.jpg`])
+  })
+
   it('читає robots.txt один раз на сайт', async () => {
     const { fetcher, calls } = setup({ [`${ORIGIN}/robots.txt`]: [{ body: '' }], [`${ORIGIN}/a`]: [{ body: 'a' }], [`${ORIGIN}/b`]: [{ body: 'b' }] })
     await fetcher.get(`${ORIGIN}/a`)

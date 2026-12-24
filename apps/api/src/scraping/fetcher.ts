@@ -53,6 +53,8 @@ export interface PoliteFetcherOptions {
 
 const MAX_RETRY_AFTER_MS = 60_000
 
+const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes)
+
 /** Значення заголовка лише з друкованих ASCII-символів; решта кодується як у URL */
 export function toHeaderValue(value: string): string {
   return value.replace(/[^\x20-\x7E]/g, (ch) => encodeURIComponent(ch))
@@ -90,25 +92,37 @@ export class PoliteFetcher implements Fetcher {
     }
   }
 
-  async get(url: string): Promise<FetchResult> {
-    const target = new URL(url)
+  /** Файл як є (фото товару): ті самі правила, що й для сторінок, але без кешу */
+  async getBytes(url: string): Promise<{ status: number; bytes: Uint8Array }> {
+    const target = await this.allowed(url)
+    const res = await this.request(url, target.origin)
+    return { status: res.status, bytes: res.bytes }
+  }
 
+  private async allowed(url: string): Promise<URL> {
+    const target = new URL(url)
     if (this.o.respectRobots) {
       const rules = await this.rulesFor(target.origin)
       if (!rules.isAllowed(target.pathname + target.search)) {
         throw new FetchError('robots', `robots.txt забороняє збір цієї адреси: ${target.pathname}`)
       }
     }
+    return target
+  }
+
+  async get(url: string): Promise<FetchResult> {
+    const target = await this.allowed(url)
 
     const cached = this.readCache(url)
     if (cached) return { url, status: 200, body: cached, fromCache: true }
 
     const res = await this.request(url, target.origin)
+    const body = decode(res.bytes)
     if (res.status === 200) {
-      this.writeCache(url, res.body)
-      this.writeRaw(url, res.body)
+      this.writeCache(url, body)
+      this.writeRaw(url, body)
     }
-    return { url, status: res.status, body: res.body, fromCache: false }
+    return { url, status: res.status, body, fromCache: false }
   }
 
   // ——— robots.txt ———
@@ -119,7 +133,7 @@ export class PoliteFetcher implements Fetcher {
 
     const res = await this.request(`${origin}/robots.txt`, origin, true)
     let rules: RobotsRules
-    if (res.status === 200) rules = parseRobots(res.body, this.o.userAgent)
+    if (res.status === 200) rules = parseRobots(decode(res.bytes), this.o.userAgent)
     // 401/403 на robots.txt: сайт не пускає роботів узагалі, тож нічого не збираємо
     else if (res.status === 401 || res.status === 403) throw new FetchError('robots', `Сайт відмовив у доступі до robots.txt (HTTP ${res.status}): роботів там не чекають, збір не починаємо`, res.status)
     else if (res.status >= 400 && res.status < 500) rules = ALLOW_ALL // файлу немає: обмежень немає
@@ -141,7 +155,7 @@ export class PoliteFetcher implements Fetcher {
     return (this.robotsByOrigin.get(origin)?.crawlDelaySeconds ?? 0) * 1000
   }
 
-  private async request(url: string, origin: string, isRobots = false): Promise<{ status: number; body: string }> {
+  private async request(url: string, origin: string, isRobots = false): Promise<{ status: number; bytes: Uint8Array }> {
     let attempt = 0
     for (;;) {
       await this.pause(this.crawlDelayMs(origin))
@@ -159,7 +173,7 @@ export class PoliteFetcher implements Fetcher {
 
         const retryable = res.status === 429 || res.status >= 500
         if (!retryable || attempt >= this.o.retries) {
-          return { status: res.status, body: await this.readBody(res) }
+          return { status: res.status, bytes: await this.readBody(res) }
         }
         const header = Number(res.headers.get('retry-after'))
         retryAfterMs = Number.isFinite(header) && header > 0 ? Math.min(header * 1000, MAX_RETRY_AFTER_MS) : null
@@ -174,12 +188,12 @@ export class PoliteFetcher implements Fetcher {
     }
   }
 
-  private async readBody(res: Response): Promise<string> {
+  private async readBody(res: Response): Promise<Uint8Array> {
     const declared = Number(res.headers.get('content-length'))
     if (Number.isFinite(declared) && declared > this.o.maxBodyBytes) throw new FetchError('too_large', `Відповідь завелика: ${declared} байт`)
-    const text = await res.text()
-    if (Buffer.byteLength(text) > this.o.maxBodyBytes) throw new FetchError('too_large', 'Відповідь завелика')
-    return text
+    const bytes = new Uint8Array(await res.arrayBuffer())
+    if (bytes.byteLength > this.o.maxBodyBytes) throw new FetchError('too_large', 'Відповідь завелика')
+    return bytes
   }
 
   // ——— кеш і сирі відповіді ———

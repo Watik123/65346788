@@ -8,6 +8,7 @@ import { CatalogPage } from './pages/CatalogPage'
 import { ComparePage } from './pages/ComparePage'
 import { FeedPage } from './pages/FeedPage'
 import { GamePage } from './pages/GamePage'
+import { VideoPage } from './pages/VideoPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProductPage } from './pages/ProductPage'
 import { ReelsPage } from './pages/ReelsPage'
@@ -38,6 +39,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
             <Route path="product/:id" element={<ProductPage />} />
             <Route path="top" element={<TopPage />} />
             <Route path="game" element={<GamePage />} />
+            <Route path="video" element={<VideoPage />} />
             <Route path="catalog" element={<CatalogPage />} />
             <Route path="compare" element={<ComparePage />} />
             <Route path="rejected" element={<RejectedPage />} />

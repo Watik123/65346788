@@ -8,6 +8,7 @@ import { toRecord, writeJsonl } from '../scraping/datastore'
 import type { ParsedProduct } from '../scraping/types'
 import { createTempDb } from '../test-utils/temp-db'
 import { getGame, judge, queueForDay, type PriceDay } from './game'
+import { getVideoPlan } from './video'
 
 /** Ціни підряд: [[1000, 40], [800, 5]] — сорок днів по 1000, тоді п'ять по 800 */
 const days = (...parts: [number, number][]): PriceDay[] => parts.flatMap(([price, n]) => Array<number>(n).fill(price)).map((price, day) => ({ day, price }))
@@ -94,6 +95,13 @@ describe('getGame', () => {
         expect(JSON.stringify(r)).not.toMatch(/ktc/i)
       }
       expect(await getGame(db.prisma)).toEqual(game)
+
+      // Ролики: ті самі правила, але товари не з сьогоднішньої гри, щоб не видати її відповіді
+      const plan = await getVideoPlan(db.prisma)
+      expect(plan.day).toBe('2026-12-21')
+      expect([plan.fake.length, plan.real.length].every((n) => n > 0 && n <= 6)).toBe(true)
+      expect([...plan.fake, ...plan.real].filter((r) => game.rounds.some((g) => g.id === r.id))).toEqual([])
+      expect(plan.fake.every((r) => !r.real) && plan.real.every((r) => r.real)).toBe(true)
     } finally {
       await db.cleanup()
       rmSync(root, { recursive: true, force: true })

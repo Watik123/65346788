@@ -26,7 +26,7 @@ const MIN_FAKE_DAYS = 35
 const RECENT = 45
 const HISTORY_DAYS = 60
 /** Через скільки днів той самий товар може повернутись у гру: дутих багато, справжніх менше */
-const CYCLE = { fake: 30, real: 12 }
+export const CYCLE = { fake: 30, real: 12 }
 const CHUNK = 60
 
 export interface PriceDay {
@@ -111,19 +111,45 @@ export function queueForDay<T extends { id: number }>(items: readonly T[], day: 
 /** Назва без коду виробника в дужках: у грі важлива річ, а не артикул */
 const cleanName = (name: string) => name.replace(/\s*\((?=[^)]*\d)[A-Z0-9 ./_-]{5,}\)/g, '').trim() || name
 
+/** Товари, які взагалі можна показувати: відома марка, цікава категорія, є фото й закреслена ціна */
+export async function gamePool(prisma: PrismaClient) {
+  const deals = await prisma.productDeal.findMany({
+    where: { status: { in: ['fake', 'real'] }, claimedPercent: { gte: MIN_CLAIM, lte: MAX_CLAIM }, bestPrice: { gte: MIN_PRICE }, product: { imageUrl: { not: null } } },
+    select: { productId: true, status: true, bestShopId: true, bestPrice: true, claimedPercent: true, product: { select: { name: true, brand: true, imageUrl: true, category: { select: { slug: true, name: true } } } } },
+    orderBy: { productId: 'asc' },
+  })
+  return deals.filter((d) => isKnownBrand(d.product.brand) && (CATEGORY_APPEAL[d.product.category.slug] ?? -1) >= MIN_APPEAL).map((d) => ({ ...d, id: d.productId, family: familyKey(d.product) }))
+}
+export type PoolItem = Awaited<ReturnType<typeof gamePool>>[number]
+
+/** Іде чергою і віддає лише очевидні випадки, уже з вироком. Ціни читає порціями: зазвичай вистачає першої */
+export async function* obviousRounds(prisma: PrismaClient, queue: readonly PoolItem[], end: Date): AsyncGenerator<{ item: PoolItem; round: GameRoundDto }> {
+  for (let at = 0; at < queue.length; at += CHUNK) {
+    const chunk = queue.slice(at, at + CHUNK)
+    const ids = chunk.map((d) => d.id)
+    const [points, offers] = await Promise.all([
+      prisma.pricePoint.findMany({ where: { productId: { in: ids }, inStock: true, date: { lte: end } }, select: { productId: true, shopId: true, date: true, price: true }, orderBy: { date: 'asc' } }),
+      prisma.offer.findMany({ where: { productId: { in: ids }, inStock: true }, select: { productId: true, shopId: true, rawData: true } }),
+    ])
+    for (const d of chunk) {
+      const { product } = d
+      const oldPrice = claimedOldPrice(offers.find((o) => o.productId === d.id && o.shopId === d.bestShopId)?.rawData ?? null)
+      if (oldPrice === null) continue
+      const own = points.filter((p) => p.productId === d.id)
+      const mine = own.filter((p) => p.shopId === d.bestShopId).map((p) => ({ day: Math.round(p.date.getTime() / DAY_MS), price: p.price }))
+      const verdict = judge(d.bestPrice, oldPrice, mine, own.reduce((m, p) => Math.max(m, p.price), 0), d.status === 'real')
+      if (verdict) yield { item: d, round: { id: d.id, name: cleanName(product.name), brand: product.brand, category: product.category, imageUrl: product.imageUrl as string, price: d.bestPrice, oldPrice, claimedPercent: d.claimedPercent as number, ...verdict } }
+    }
+  }
+}
+
 export async function getGame(prisma: PrismaClient): Promise<GameResponse> {
   const end = await latestDataDay(prisma)
   if (!end) return { day: null, prevDay: null, number: 0, rounds: [] }
   const today = Math.round(end.getTime() / DAY_MS)
   const prev = await prisma.pricePoint.aggregate({ _max: { date: true }, where: { date: { lt: end } } })
   const meta = { day: dayString(end), prevDay: prev._max.date ? dayString(prev._max.date) : null, number: Math.max(1, today - Math.round(FIRST_DAY.getTime() / DAY_MS) + 1) }
-
-  const deals = await prisma.productDeal.findMany({
-    where: { status: { in: ['fake', 'real'] }, claimedPercent: { gte: MIN_CLAIM, lte: MAX_CLAIM }, bestPrice: { gte: MIN_PRICE }, product: { imageUrl: { not: null } } },
-    select: { productId: true, status: true, bestShopId: true, bestPrice: true, claimedPercent: true, product: { select: { name: true, brand: true, imageUrl: true, category: { select: { slug: true, name: true } } } } },
-    orderBy: { productId: 'asc' },
-  })
-  const pool = deals.filter((d) => isKnownBrand(d.product.brand) && (CATEGORY_APPEAL[d.product.category.slug] ?? -1) >= MIN_APPEAL).map((d) => ({ ...d, id: d.productId }))
+  const pool = await gamePool(prisma)
 
   // Одна сім'я моделей — раз, той самий бренд чи категорія — не більше двох на гру
   const families = new Set<string>()
@@ -131,32 +157,15 @@ export async function getGame(prisma: PrismaClient): Promise<GameResponse> {
   const count = (k: string) => used.get(k) ?? 0
 
   const pick = async (status: 'fake' | 'real', want: number): Promise<GameRoundDto[]> => {
-    const queue = queueForDay(pool.filter((d) => d.status === status), today, CYCLE[status])
     const out: GameRoundDto[] = []
-    for (let at = 0; at < queue.length && out.length < want; at += CHUNK) {
-      const chunk = queue.slice(at, at + CHUNK)
-      const ids = chunk.map((d) => d.id)
-      const [points, offers] = await Promise.all([
-        prisma.pricePoint.findMany({ where: { productId: { in: ids }, inStock: true, date: { lte: end } }, select: { productId: true, shopId: true, date: true, price: true }, orderBy: { date: 'asc' } }),
-        prisma.offer.findMany({ where: { productId: { in: ids }, inStock: true }, select: { productId: true, shopId: true, rawData: true } }),
-      ])
-      for (const d of chunk) {
-        if (out.length >= want) break
-        const { product } = d
-        const family = familyKey(product)
-        const brand = `b:${product.brand.toLowerCase()}`
-        const category = `c:${product.category.slug}`
-        if (families.has(family) || count(brand) >= 2 || count(category) >= 2) continue
-        const oldPrice = claimedOldPrice(offers.find((o) => o.productId === d.id && o.shopId === d.bestShopId)?.rawData ?? null)
-        if (oldPrice === null) continue
-        const own = points.filter((p) => p.productId === d.id)
-        const mine = own.filter((p) => p.shopId === d.bestShopId).map((p) => ({ day: Math.round(p.date.getTime() / DAY_MS), price: p.price }))
-        const verdict = judge(d.bestPrice, oldPrice, mine, own.reduce((m, p) => Math.max(m, p.price), 0), status === 'real')
-        if (!verdict) continue
-        families.add(family)
-        for (const k of [brand, category]) used.set(k, count(k) + 1)
-        out.push({ id: d.id, name: cleanName(product.name), brand: product.brand, category: product.category, imageUrl: product.imageUrl as string, price: d.bestPrice, oldPrice, claimedPercent: d.claimedPercent as number, ...verdict })
-      }
+    if (want <= 0) return out
+    for await (const { item, round } of obviousRounds(prisma, queueForDay(pool.filter((d) => d.status === status), today, CYCLE[status]), end)) {
+      const keys = [`b:${round.brand.toLowerCase()}`, `c:${round.category.slug}`]
+      if (families.has(item.family) || keys.some((k) => count(k) >= 2)) continue
+      families.add(item.family)
+      for (const k of keys) used.set(k, count(k) + 1)
+      out.push(round)
+      if (out.length >= want) break
     }
     return out
   }

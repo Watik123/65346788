@@ -1,0 +1,16 @@
+{
+  "name": "@znyzhky/video",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "render": "tsx src/render.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "*",
+    "@znyzhky/shared": "*",
+    "playwright-core": "^1.63.0"
+  }
+}

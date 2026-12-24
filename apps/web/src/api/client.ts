@@ -23,6 +23,7 @@ import {
   type ProductDetailResponse,
   type RejectedResponse,
   type StaticIndexFile,
+  type VideosResponse,
 } from '@znyzhky/shared'
 
 /**
@@ -149,6 +150,17 @@ export const api = {
 
   /** Сьогоднішня десятка гри */
   game: async (): Promise<GameResponse> => (isStaticMode ? loadOnce('data/game.json') : getJson('/api/game')),
+
+  /** Сьогоднішні ролики: їх складає лише збірка сайту, тож з сервером чи без збірки їх просто немає */
+  videos: async (): Promise<VideosResponse> => {
+    if (!isStaticMode) return { day: null, videos: [] }
+    try {
+      return await loadOnce<VideosResponse>('data/video.json')
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 404) return { day: null, videos: [] }
+      throw err
+    }
+  },
 
   rejected: async (): Promise<RejectedResponse> => (isStaticMode ? (await loadIndex()).rejected : getJson('/api/rejected?limit=60')),
 
