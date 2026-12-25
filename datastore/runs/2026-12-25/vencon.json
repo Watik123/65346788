@@ -1,0 +1,18 @@
+{
+  "shop": "vencon",
+  "date": "2026-12-25",
+  "startedAt": "2026-12-25T07:40:30.300Z",
+  "finishedAt": "2026-12-25T07:43:22.316Z",
+  "status": "completed",
+  "found": 3812,
+  "saved": 3812,
+  "skipped": 1547,
+  "skippedByReason": {
+    "sold_out": 1533,
+    "no_price": 8,
+    "not_new": 6
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
+}
