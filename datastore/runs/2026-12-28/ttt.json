@@ -1,0 +1,18 @@
+{
+  "shop": "ttt",
+  "date": "2026-12-28",
+  "startedAt": "2026-12-28T08:07:21.321Z",
+  "finishedAt": "2026-12-28T08:12:07.247Z",
+  "status": "completed",
+  "found": 2672,
+  "saved": 2672,
+  "skipped": 919,
+  "skippedByReason": {
+    "sold_out": 891,
+    "missing_data": 4,
+    "duplicate": 24
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
+}
