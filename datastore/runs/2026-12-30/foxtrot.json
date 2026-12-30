@@ -1,0 +1,18 @@
+{
+  "shop": "foxtrot",
+  "date": "2026-12-30",
+  "startedAt": "2026-12-30T07:55:12.715Z",
+  "finishedAt": "2026-12-30T08:05:29.417Z",
+  "status": "completed",
+  "found": 11703,
+  "saved": 11703,
+  "skipped": 1898,
+  "skippedByReason": {
+    "not_new": 253,
+    "duplicate": 1590,
+    "not_a_product": 55
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
+}
