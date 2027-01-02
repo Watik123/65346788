@@ -1,0 +1,18 @@
+{
+  "shop": "moyo",
+  "date": "2027-01-02",
+  "startedAt": "2027-01-02T07:45:25.651Z",
+  "finishedAt": "2027-01-02T08:09:52.912Z",
+  "status": "completed",
+  "found": 6158,
+  "saved": 6158,
+  "skipped": 2047,
+  "skippedByReason": {
+    "not_new": 67,
+    "sold_out": 1935,
+    "duplicate": 45
+  },
+  "errors": 0,
+  "note": null,
+  "errorList": []
+}
